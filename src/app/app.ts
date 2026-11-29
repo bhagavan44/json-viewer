@@ -18,9 +18,9 @@ import {
   byteLength,
   childPath,
   formatBytes,
-  jsonTypeOf,
   looksLikeSchema,
   summarizeValue,
+  sortJsonKeys,
 } from './utils/json-utils';
 import { JsonErrorLocation, friendlyJsonError, locateJsonError } from './utils/json-error';
 import { parseEmbedded, replaceAt, unwrapAll } from './utils/json-unwrap';
@@ -415,18 +415,7 @@ export class App implements OnDestroy {
   sortKeys(panel: PanelState): void {
     this.ensureParsed(panel);
     if (!panel.isValid || panel.parsedJson === null) return;
-    const sort = (v: any): any =>
-      Array.isArray(v)
-        ? v.map(sort)
-        : jsonTypeOf(v) === 'object'
-          ? // fromEntries defines own properties, so a "__proto__" key is kept as a key
-            Object.fromEntries(
-              Object.keys(v)
-                .sort()
-                .map((k) => [k, sort(v[k])]),
-            )
-          : v;
-    panel.jsonText = stringifyJson(sort(panel.parsedJson), 2);
+    panel.jsonText = stringifyJson(sortJsonKeys(panel.parsedJson), 2);
     this.parsePanel(panel);
     this.snackBar.open('Keys sorted A → Z', '', { duration: 1500 });
   }
