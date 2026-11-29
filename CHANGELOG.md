@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/bhagavan44/json-viewer/compare/v0.5.2...v0.6.0) (2026-11-29)
+
+
+### Features
+
+* open large documents in the tree instead of the editor ([#103](https://github.com/bhagavan44/json-viewer/issues/103)) ([d34373e](https://github.com/bhagavan44/json-viewer/commit/d34373eab6e17d7365ff488e9b076b8387c36f65))
+
 ## [0.5.2](https://github.com/bhagavan44/json-viewer/compare/v0.5.1...v0.5.2) (2026-11-26)
 
 
