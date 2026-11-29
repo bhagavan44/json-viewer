@@ -1,7 +1,13 @@
 import { SHARE_MAX_CHARS, ShareLinkError, SharedState } from '../utils/share-link';
 import { ShareService } from './share.service';
 
-const STATE: SharedState = { left: '{"left":1}', right: '{"right":2}', view: 'compare' };
+const STATE: SharedState = {
+  left: '{"left":1}',
+  right: '{"right":2}',
+  view: 'compare',
+  compareMode: 'text',
+  normalize: true,
+};
 
 /** Text that compresses badly, so its link is long. */
 function noise(length: number): string {
@@ -41,7 +47,13 @@ describe('ShareService', () => {
   });
 
   it('says when a link is long, and copies nothing when it is too large', async () => {
-    const long = await service.copyLink({ left: noise(20_000), right: '', view: 'edit' });
+    const long = await service.copyLink({
+      left: noise(20_000),
+      right: '',
+      view: 'edit',
+      compareMode: 'structural',
+      normalize: false,
+    });
     expect(long).toEqual({ status: 'copied', long: true });
 
     copied = [];
@@ -49,6 +61,8 @@ describe('ShareService', () => {
       left: noise(SHARE_MAX_CHARS * 2),
       right: '',
       view: 'edit',
+      compareMode: 'structural',
+      normalize: false,
     });
     expect(huge).toEqual({ status: 'too-large' });
     expect(copied).toEqual([]);

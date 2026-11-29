@@ -1,0 +1,16 @@
+<div class="diff-header">
+  <div class="diff-side">
+    <mat-icon aria-hidden="true">compare_arrows</mat-icon>
+    <span class="side-tag">Before</span>
+    <span class="diff-name" [class.untitled]="!leftName" [title]="leftName || 'Untitled'">{{
+      leftName || 'Untitled'
+    }}</span>
+  </div>
+  <div class="diff-side">
+    <span class="side-tag">After</span>
+    <span class="diff-name" [class.untitled]="!rightName" [title]="rightName || 'Untitled'">{{
+      rightName || 'Untitled'
+    }}</span>
+  </div>
+</div>
+<div #diffHost class="diff-host"></div>

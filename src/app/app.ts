@@ -14,13 +14,14 @@ import { Subscription } from 'rxjs';
 import { DiffEntry, DiffKind, DiffResult } from './utils/json-diff';
 import type { SchemaError } from './utils/json-schema-validate';
 import { parseJson, stringifyJson } from './utils/json-parse';
+import { CompareMode, TextDiffStats, normalizeJson } from './utils/json-text-diff';
 import {
   byteLength,
   childPath,
   formatBytes,
   looksLikeSchema,
-  summarizeValue,
   sortJsonKeys,
+  summarizeValue,
 } from './utils/json-utils';
 import { JsonErrorLocation, friendlyJsonError, locateJsonError } from './utils/json-error';
 import { parseEmbedded, replaceAt, unwrapAll } from './utils/json-unwrap';
@@ -168,6 +169,8 @@ export class App implements OnDestroy {
   private readonly view = signal<'edit' | 'compare'>('edit');
   private readonly matchByKey = signal(true);
   private readonly ignored = signal('');
+  private readonly compareBy = signal<CompareMode>('structural');
+  private readonly normalized = signal(false);
 
   get viewMode(): 'edit' | 'compare' {
     return this.view();
@@ -190,6 +193,23 @@ export class App implements OnDestroy {
   set ignoreText(text: string) {
     this.ignored.set(text);
   }
+  /** Compare by key and path, or line by line as text. */
+  get compareMode(): CompareMode {
+    return this.compareBy();
+  }
+  set compareMode(mode: CompareMode) {
+    if (mode !== this.compareBy()) this.textDiffStats = null;
+    this.compareBy.set(mode);
+  }
+  /** Text compare sorts keys and formats both documents first. */
+  get normalize(): boolean {
+    return this.normalized();
+  }
+  set normalize(normalize: boolean) {
+    this.normalized.set(normalize);
+  }
+  /** Line counts of the text diff, reported by the diff editor. */
+  textDiffStats: TextDiffStats | null = null;
   /** Why `ignoreText` could not be used, if it could not. */
   get ignoreError(): string | null {
     return this.compare.ignoreError;
@@ -747,7 +767,10 @@ export class App implements OnDestroy {
     if (this.viewMode === mode) return;
     this.ensureParsed(this.left, this.right);
     this.viewMode = mode;
-    if (mode === 'compare') this.changesOnly = false;
+    if (mode === 'compare') {
+      this.changesOnly = false;
+      this.textDiffStats = null;
+    }
   }
 
   isTreeView(panel: PanelState): boolean {
@@ -773,6 +796,27 @@ export class App implements OnDestroy {
       !this.isReady(this.right) ? 'right' : '',
     ].filter(Boolean);
     return `Load valid JSON in the ${problems.join(' and ')} pane to compare.`;
+  }
+
+  /** Compare is showing the text diff instead of the two trees. */
+  get isTextCompare(): boolean {
+    return this.viewMode === 'compare' && this.compareMode === 'text';
+  }
+
+  private normalizedMemo = new Map<PanelState, { doc: unknown; text: string }>();
+
+  /**
+   * The text a pane is compared as: its own text, or with Normalise on and both panes valid, the
+   * document with sorted keys and formatting (memoized per document).
+   */
+  textDiffText(panel: PanelState): string {
+    if (!this.normalize || !this.compareReady) return panel.jsonText;
+    let memo = this.normalizedMemo.get(panel);
+    if (!memo || memo.doc !== panel.parsedJson) {
+      memo = { doc: panel.parsedJson, text: normalizeJson(panel.parsedJson) };
+      this.normalizedMemo.set(panel, memo);
+    }
+    return memo.text;
   }
 
   /** Memoized by document identity, so it is cheap to read from the template. */
@@ -1113,6 +1157,8 @@ export class App implements OnDestroy {
       active: this.activePanel === this.right ? 'right' : 'left',
       matchArrays: this.matchArrays,
       ignoreText: this.ignoreText,
+      compareMode: this.compareMode,
+      normalize: this.normalize,
       savedFiles: this.savedFiles,
     };
   }
@@ -1129,6 +1175,8 @@ export class App implements OnDestroy {
     this.activePanel = session.active === 'right' ? this.right : this.left;
     this.matchArrays = session.matchArrays;
     this.ignoreText = session.ignoreText;
+    this.compareMode = session.compareMode;
+    this.normalize = session.normalize;
   }
 
   // ── Share links ───────────────────────────────────────────────────────────
@@ -1165,7 +1213,13 @@ export class App implements OnDestroy {
       });
       [left, right] = texts;
     }
-    const outcome = await this.share.copyLink({ left, right, view: this.viewMode });
+    const outcome = await this.share.copyLink({
+      left,
+      right,
+      view: this.viewMode,
+      compareMode: this.compareMode,
+      normalize: this.normalize,
+    });
     if (outcome.status === 'too-large') {
       this.snackBar.open(
         'Too large for a link. Download the files and send those instead.',
@@ -1203,6 +1257,7 @@ export class App implements OnDestroy {
     }));
     const hadWork = before.some((b) => b.jsonText.trim());
     const viewBefore = this.viewMode;
+    const compareBefore = { mode: this.compareMode, normalize: this.normalize };
     try {
       const shared = await this.share.read(hash);
       const asTree: string[] = [];
@@ -1215,6 +1270,8 @@ export class App implements OnDestroy {
         if (this.openText(panel, text)) asTree.push(panel === this.left ? 'left' : 'right');
       }
       this.viewMode = shared.view;
+      this.compareMode = shared.compareMode;
+      this.normalize = shared.normalize;
       this.share.clearHash();
       const note = !asTree.length
         ? ''
@@ -1231,6 +1288,8 @@ export class App implements OnDestroy {
             this.parsePanel(panel);
           });
           this.viewMode = viewBefore;
+          this.compareMode = compareBefore.mode;
+          this.normalize = compareBefore.normalize;
           this.cdr.markForCheck();
         });
       }
@@ -1373,7 +1432,7 @@ export class App implements OnDestroy {
         if (mode !== p.mode) add('View', `Show as ${mode}`, () => this.setPanelMode(p, mode), true);
       }
     }
-    if (this.isTreeView(p)) {
+    if (this.isTreeView(p) && !this.isTextCompare) {
       add('View', 'Expand all nodes', () => this.expandAll(p), true);
       add('View', 'Collapse all nodes', () => this.collapseAll(p), true);
     }
@@ -1381,6 +1440,13 @@ export class App implements OnDestroy {
       this.setViewMode(this.viewMode === 'edit' ? 'compare' : 'edit'),
     );
     add('View', 'Swap left and right', () => this.swapPanels());
+    if (this.viewMode === 'compare') {
+      add(
+        'Compare',
+        this.compareMode === 'text' ? 'Compare structurally (by key and path)' : 'Compare as text',
+        () => (this.compareMode = this.compareMode === 'text' ? 'structural' : 'text'),
+      );
+    }
     if (this.compareReady) add('Compare', 'Copy JSON Patch (left → right)', () => this.copyPatch());
     if (this.isReady(this.left) && this.isReady(this.right)) {
       add('Validate', 'Validate the left pane against the schema in the right pane', () =>

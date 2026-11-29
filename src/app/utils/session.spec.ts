@@ -18,6 +18,8 @@ const state = (over: Partial<SessionState> = {}): SessionState => ({
   active: 'left',
   matchArrays: true,
   ignoreText: '',
+  compareMode: 'structural',
+  normalize: false,
   savedFiles: [file],
   ...over,
 });
@@ -32,6 +34,8 @@ describe('session', () => {
           active: 'right',
           matchArrays: false,
           ignoreText: '$..id',
+          compareMode: 'text',
+          normalize: true,
         }),
         1000,
       );
@@ -43,6 +47,8 @@ describe('session', () => {
         active: 'right',
         matchArrays: false,
         ignoreText: '$..id',
+        compareMode: 'text',
+        normalize: true,
       });
     });
 
@@ -77,6 +83,8 @@ describe('session', () => {
         active: 'right',
         matchArrays: false,
         ignoreText: '$..at',
+        compareMode: 'text',
+        normalize: true,
       });
       const { savedFiles, ...rest } = original;
       expect(readSession(toSession(original, 1000), savedFiles)).toEqual(rest);
@@ -97,6 +105,8 @@ describe('session', () => {
           right: { text: '{}', fileId: null, sourceName: null, mode: 'tree' },
           viewMode: 'split',
           active: 'middle',
+          compareMode: 'lines',
+          normalize: 'yes',
         },
         [file],
       );
@@ -107,6 +117,8 @@ describe('session', () => {
         active: 'left',
         matchArrays: true,
         ignoreText: '',
+        compareMode: 'structural',
+        normalize: false,
       });
     });
   });

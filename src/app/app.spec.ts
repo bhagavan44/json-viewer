@@ -495,6 +495,34 @@ describe('App', () => {
     });
   });
 
+  describe('compare as text', () => {
+    it('diffs the panes as typed, or normalised when both are valid', async () => {
+      const app = await create();
+      app.onTextChange('{"b":1,"a":2}', app.left);
+      app.onTextChange('{ "a": 2, "b": 1 }', app.right);
+      app.setViewMode('compare');
+      app.compareMode = 'text';
+      expect(app.isTextCompare).toBe(true);
+      expect(app.textDiffText(app.left)).toBe('{"b":1,"a":2}');
+
+      app.normalize = true;
+      expect(app.textDiffText(app.left)).toBe('{\n  "a": 2,\n  "b": 1\n}');
+      expect(app.textDiffText(app.right)).toBe(app.textDiffText(app.left));
+
+      app.onTextChange('{"a":', app.right); // invalid: both sides fall back to their own text
+      expect(app.textDiffText(app.left)).toBe('{"b":1,"a":2}');
+      expect(app.textDiffText(app.right)).toBe('{"a":');
+    });
+
+    it('only applies in Compare', async () => {
+      const app = await create();
+      app.compareMode = 'text';
+      expect(app.isTextCompare).toBe(false);
+      app.setViewMode('compare');
+      expect(app.isTextCompare).toBe(true);
+    });
+  });
+
   describe('compare: ignored paths and JSON Patch', () => {
     it('leaves ignored paths out of the comparison, and explains a bad path', async () => {
       const app = await create();
@@ -938,6 +966,8 @@ describe('App', () => {
       first.right.mode = 'tree';
       first.left.mode = 'table';
       first.viewMode = 'compare';
+      first.compareMode = 'text';
+      first.normalize = true;
       await first.persistSession();
 
       const second = await create();
@@ -946,6 +976,8 @@ describe('App', () => {
       expect(second.right.mode).toBe('tree');
       expect(second.left.mode).toBe('table');
       expect(second.viewMode).toBe('compare');
+      expect(second.compareMode).toBe('text');
+      expect(second.normalize).toBe(true);
     });
 
     it('stores only a reference for a pane that mirrors a saved file', async () => {
@@ -1117,6 +1149,21 @@ describe('App', () => {
       expect(other.left.parsedJson).toEqual({ left: 1 });
       expect(other.right.parsedJson).toEqual({ right: 2 });
       expect(other.viewMode).toBe('compare');
+      expect(other.compareMode).toBe('structural');
+    });
+
+    it('carries the text compare options in the link', async () => {
+      const app = await create();
+      app.onTextChange('{"left":1}', app.left);
+      app.viewMode = 'compare';
+      app.compareMode = 'text';
+      app.normalize = true;
+      await app.shareLink();
+
+      const other = await create();
+      await other.openSharedHash(copied[0].slice(copied[0].indexOf('#')));
+      expect(other.isTextCompare).toBe(true);
+      expect(other.normalize).toBe(true);
     });
 
     it('opens a share link found in the address bar at startup, over the restored session', async () => {
@@ -1124,7 +1171,13 @@ describe('App', () => {
       first.onTextChange('{"session":1}', first.left);
       await first.persistSession();
 
-      const payload = await encodeShare({ left: '{"shared":1}', right: '', view: 'edit' });
+      const payload = await encodeShare({
+        left: '{"shared":1}',
+        right: '',
+        view: 'edit',
+        compareMode: 'structural',
+        normalize: false,
+      });
       history.replaceState(null, '', location.pathname + SHARE_HASH_PREFIX + payload);
       try {
         const app = await create();

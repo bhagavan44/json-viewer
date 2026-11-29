@@ -1,4 +1,56 @@
 <div class="compare-bar">
+  <div class="mode-seg" role="group" aria-label="Compare by">
+    <button
+      type="button"
+      [class.on]="mode === 'structural'"
+      [attr.aria-pressed]="mode === 'structural'"
+      (click)="modeChange.emit('structural')"
+      matTooltip="Compare the data by key and path"
+    >
+      <mat-icon>account_tree</mat-icon>Structural
+    </button>
+    <button
+      type="button"
+      [class.on]="mode === 'text'"
+      [attr.aria-pressed]="mode === 'text'"
+      (click)="modeChange.emit('text')"
+      matTooltip="Compare the text line by line, formatting and key order included"
+    >
+      <mat-icon>format_align_left</mat-icon>Text
+    </button>
+  </div>
+  <ng-container *ngIf="mode === 'text'; else structuralBar">
+    <ng-container *ngIf="textStats as t; else textPending">
+      <span class="stat add">+{{ t.added }} line{{ t.added === 1 ? '' : 's' }}</span>
+      <span class="stat del">−{{ t.removed }} line{{ t.removed === 1 ? '' : 's' }}</span>
+      <span class="identical" *ngIf="!t.added && !t.removed">The two texts are identical.</span>
+    </ng-container>
+    <ng-template #textPending>
+      <span class="compare-hint" role="status"><mat-icon>hourglass_empty</mat-icon>Comparing…</span>
+    </ng-template>
+    <span class="flex-spacer"></span>
+    <span class="compare-hint" *ngIf="normalize && !ready">
+      <mat-icon>info</mat-icon>Normalise needs valid JSON in both panes
+    </span>
+    <label
+      class="check"
+      matTooltip="Sort keys and format both documents first, so only differences in the data are left"
+    >
+      <input type="checkbox" [ngModel]="normalize" (ngModelChange)="normalizeChange.emit($event)" />
+      Normalise
+    </label>
+  </ng-container>
+  <button
+    type="button"
+    class="bar-btn"
+    (click)="swap.emit()"
+    matTooltip="Swap the left and right documents"
+  >
+    <mat-icon>swap_horiz</mat-icon>Swap sides
+  </button>
+</div>
+
+<ng-template #structuralBar>
   <ng-container *ngIf="diff as d; else compareNotReady">
     <span class="stat add">+{{ d.added }} added</span>
     <span class="stat del">−{{ d.removed }} removed</span>
@@ -68,12 +120,4 @@
   >
     <mat-icon>content_copy</mat-icon>JSON Patch
   </button>
-  <button
-    type="button"
-    class="bar-btn"
-    (click)="swap.emit()"
-    matTooltip="Swap the left and right documents"
-  >
-    <mat-icon>swap_horiz</mat-icon>Swap sides
-  </button>
-</div>
+</ng-template>

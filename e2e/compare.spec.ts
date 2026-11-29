@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { leftPanel, openShared, readClipboard, rightPanel } from './helpers';
+import { leftPanel, openShared, readClipboard, rightPanel, storedSession } from './helpers';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
@@ -100,4 +100,54 @@ test('copies a JSON Patch from the left document to the right one', async ({ pag
     ]),
   );
   expect(patch).toHaveLength(4);
+});
+
+test('compares as text, marking inserted and removed lines', async ({ page }) => {
+  await openShared(
+    page,
+    '{\n  "a": 1,\n  "b": 2\n}',
+    '{\n  "a": 1,\n  "b": 3,\n  "c": 4\n}',
+    'compare',
+  );
+  const bar = page.locator('.compare-bar');
+  await bar.getByRole('button', { name: 'Text' }).click();
+
+  const diff = page.locator('app-json-text-diff');
+  await expect(diff.locator('.line-insert').first()).toBeVisible();
+  await expect(diff.locator('.line-delete').first()).toBeVisible();
+  await expect(bar.locator('.stat.add')).toContainText('+2 lines');
+  await expect(bar.locator('.stat.del')).toContainText('1 line');
+  await expect(leftPanel(page)).toHaveCount(0);
+
+  await bar.getByRole('button', { name: 'Structural' }).click();
+  await expect(diff).toHaveCount(0);
+  await expect(leftPanel(page).locator('.node-row.mark-chg[data-path="$.b"]')).toBeVisible();
+});
+
+test('normalises key order and formatting away in the text diff', async ({ page }) => {
+  await openShared(page, '{"b":1,"a":[1,2]}', '{\n  "a": [1, 2],\n  "b": 1\n}', 'compare');
+  const bar = page.locator('.compare-bar');
+  await bar.getByRole('button', { name: 'Text' }).click();
+  await expect(bar.locator('.stat.add')).not.toContainText('+0 lines');
+  await expect(bar.locator('.identical')).toHaveCount(0);
+
+  await bar.getByLabel('Normalise').check();
+  await expect(bar.locator('.identical')).toContainText('The two texts are identical.');
+  await expect(page.locator('app-json-text-diff .line-insert')).toHaveCount(0);
+});
+
+test('remembers the text view after a reload', async ({ page }) => {
+  await openShared(page, before, after, 'compare');
+  await page.locator('.compare-bar').getByRole('button', { name: 'Text' }).click();
+  await expect(page.locator('app-json-text-diff .line-insert').first()).toBeVisible();
+  await expect
+    .poll(async () => ((await storedSession(page)) as { compareMode?: string } | null)?.compareMode)
+    .toBe('text');
+
+  await page.reload();
+  await expect(page.locator('app-json-text-diff .line-insert').first()).toBeVisible();
+  await expect(page.locator('.compare-bar').getByRole('button', { name: 'Text' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 });

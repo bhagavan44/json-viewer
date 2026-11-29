@@ -1,3 +1,5 @@
+import { CompareMode } from './json-text-diff';
+
 /**
  * Share links keep both panes in the URL hash, so nothing is stored on a server.
  * Payload: "z." + base64url(deflate-raw(json)), or "r." + base64url(json) in browsers
@@ -10,6 +12,10 @@ export interface SharedState {
   left: string;
   right: string;
   view: 'edit' | 'compare';
+  /** How Compare shows the documents. */
+  compareMode: CompareMode;
+  /** Text compare sorts keys and formats both documents first. */
+  normalize: boolean;
 }
 
 /** Links longer than this may be cut off by chat apps and email clients. */
@@ -72,8 +78,17 @@ export async function encodeShare(
   state: SharedState,
   compress = typeof CompressionStream !== 'undefined',
 ): Promise<string> {
+  // The text compare options are written only when set, which keeps links from older versions
+  // and the default case the same.
   const bytes = new TextEncoder().encode(
-    JSON.stringify({ v: 1, l: state.left, r: state.right, m: state.view }),
+    JSON.stringify({
+      v: 1,
+      l: state.left,
+      r: state.right,
+      m: state.view,
+      ...(state.compareMode === 'text' && { c: 'text' }),
+      ...(state.normalize && { n: 1 }),
+    }),
   );
   if (!compress) return 'r.' + toBase64Url(bytes);
   return 'z.' + toBase64Url(await pipeThrough(bytes, new CompressionStream('deflate-raw')));
@@ -99,7 +114,13 @@ export async function decodeShare(payload: string): Promise<SharedState> {
     if (data?.v !== 1 || typeof data.l !== 'string' || typeof data.r !== 'string') {
       throw new ShareLinkError('This is not a valid share link');
     }
-    return { left: data.l, right: data.r, view: data.m === 'compare' ? 'compare' : 'edit' };
+    return {
+      left: data.l,
+      right: data.r,
+      view: data.m === 'compare' ? 'compare' : 'edit',
+      compareMode: data.c === 'text' ? 'text' : 'structural',
+      normalize: data.n === 1,
+    };
   } catch (e) {
     // Base64, inflate and JSON failures carry browser-internal messages; give a plain one instead.
     throw e instanceof ShareLinkError

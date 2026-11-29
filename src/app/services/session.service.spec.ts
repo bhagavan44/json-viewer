@@ -25,6 +25,8 @@ const state = (jsonText = ''): SessionState => ({
   active: 'left',
   matchArrays: true,
   ignoreText: '',
+  compareMode: 'structural',
+  normalize: false,
   savedFiles: [],
 });
 

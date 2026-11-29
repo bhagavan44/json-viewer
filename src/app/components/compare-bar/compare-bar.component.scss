@@ -16,6 +16,44 @@
   flex-shrink: 0;
   font-size: 12.5px;
 
+  .mode-seg {
+    display: inline-flex;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+
+    button {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 24px;
+      padding: 0 10px;
+      border: 0;
+      background: none;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      cursor: pointer;
+
+      & + button {
+        border-left: 1px solid var(--panel-border);
+      }
+
+      mat-icon {
+        @include icon-size(15px);
+      }
+
+      &:hover {
+        background: rgba(var(--accent-rgb), 0.12);
+      }
+
+      &.on {
+        background: rgba(var(--accent-rgb), 0.18);
+        color: var(--accent);
+      }
+    }
+  }
+
   .stat {
     padding: 2px 10px;
     border-radius: 999px;
