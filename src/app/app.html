@@ -68,6 +68,9 @@
     <div class="main">
       <app-compare-bar
         *ngIf="viewMode === 'compare'"
+        [(mode)]="compareMode"
+        [textStats]="textDiffStats"
+        [(normalize)]="normalize"
         [diff]="diff"
         [pending]="diffPending && compareReady"
         [message]="compareMessage"
@@ -81,142 +84,156 @@
       >
       </app-compare-bar>
 
+      <!-- Compare as text -->
+      <app-json-text-diff
+        *ngIf="isTextCompare; else panels"
+        [original]="textDiffText(left)"
+        [modified]="textDiffText(right)"
+        [leftName]="panelFileName(left)"
+        [rightName]="panelFileName(right)"
+        [theme]="editorTheme"
+        (stats)="textDiffStats = $event"
+      >
+      </app-json-text-diff>
+
       <!-- Split panels -->
-      <div class="panels-container">
-        <div
-          class="panel left-panel"
-          #leftPanel
-          [class.active]="activePanel === left"
-          (mousedown)="setActive(left)"
-          (dragover)="onDragOver($event, left)"
-          (dragleave)="onDragLeave($event)"
-          (drop)="onDrop($event, left)"
-        >
-          <ng-container
-            *ngTemplateOutlet="panelTpl; context: { panel: left, side: 'left' }"
-          ></ng-container>
-        </div>
-
-        <!-- Resize handle -->
-        <div
-          class="resize-handle"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Resize panes"
-          tabindex="0"
-          [attr.aria-valuenow]="splitPercent"
-          aria-valuemin="0"
-          aria-valuemax="100"
-          title="Drag, or use the arrow keys, to resize. Double-click to split evenly."
-          (pointerdown)="onResizeStart($event)"
-          (keydown)="onResizeKey($event)"
-          (dblclick)="resetSplit()"
-        >
-          <div class="resize-dots">
-            <span></span><span></span><span></span> <span></span><span></span><span></span>
-          </div>
-        </div>
-
-        <div
-          class="panel right-panel"
-          #rightPanel
-          [class.active]="activePanel === right"
-          (mousedown)="setActive(right)"
-          (dragover)="onDragOver($event, right)"
-          (dragleave)="onDragLeave($event)"
-          (drop)="onDrop($event, right)"
-        >
-          <ng-container
-            *ngTemplateOutlet="panelTpl; context: { panel: right, side: 'right' }"
-          ></ng-container>
-        </div>
-
-        <!-- List of differences -->
-        <aside
-          class="changes-panel"
-          *ngIf="viewMode === 'compare' && diff as d"
-          aria-label="Differences"
-        >
-          <div class="changes-header">
-            {{ d.changes.length }} difference{{ d.changes.length === 1 ? '' : 's' }}
-          </div>
-          <div class="changes-empty" *ngIf="d.changes.length === 0">Nothing to review.</div>
-          <button
-            type="button"
-            class="change-item"
-            *ngFor="let c of d.changes"
-            (click)="revealChange(c)"
+      <ng-template #panels>
+        <div class="panels-container">
+          <div
+            class="panel left-panel"
+            #leftPanel
+            [class.active]="activePanel === left"
+            (mousedown)="setActive(left)"
+            (dragover)="onDragOver($event, left)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event, left)"
           >
-            <span
-              class="change-path"
-              [ngClass]="'k-' + c.kind"
-              [title]="c.rightPath ? 'Before: ' + c.path + '\nAfter: ' + c.rightPath : c.path"
-              >{{ changeSymbol(c.kind) }} {{ c.path
-              }}<span class="moved" *ngIf="c.rightPath"> → {{ c.rightPath }}</span></span
-            >
-            <span class="change-values">
-              <ng-container *ngIf="c.kind === 'chg'"
-                ><s>{{ summarize(c.before) }}</s> → <b>{{ summarize(c.after) }}</b></ng-container
-              >
-              <b *ngIf="c.kind === 'add'">{{ summarize(c.after) }}</b>
-              <s *ngIf="c.kind === 'del'">{{ summarize(c.before) }}</s>
-            </span>
-          </button>
-        </aside>
+            <ng-container
+              *ngTemplateOutlet="panelTpl; context: { panel: left, side: 'left' }"
+            ></ng-container>
+          </div>
 
-        <!-- Schema validation -->
-        <aside
-          class="changes-panel schema-panel"
-          *ngIf="validation as v"
-          aria-label="Schema validation"
-        >
-          <div class="changes-header">
-            <span>{{
-              v.result
-                ? v.result.errors.length
-                  ? v.result.errors.length +
-                    (v.result.truncated ? '+' : '') +
-                    ' problem' +
-                    (v.result.errors.length === 1 ? '' : 's')
-                  : 'Valid'
-                : 'Schema validation'
-            }}</span>
-            <span class="flex-spacer"></span>
+          <!-- Resize handle -->
+          <div
+            class="resize-handle"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize panes"
+            tabindex="0"
+            [attr.aria-valuenow]="splitPercent"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            title="Drag, or use the arrow keys, to resize. Double-click to split evenly."
+            (pointerdown)="onResizeStart($event)"
+            (keydown)="onResizeKey($event)"
+            (dblclick)="resetSplit()"
+          >
+            <div class="resize-dots">
+              <span></span><span></span><span></span> <span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <div
+            class="panel right-panel"
+            #rightPanel
+            [class.active]="activePanel === right"
+            (mousedown)="setActive(right)"
+            (dragover)="onDragOver($event, right)"
+            (dragleave)="onDragLeave($event)"
+            (drop)="onDrop($event, right)"
+          >
+            <ng-container
+              *ngTemplateOutlet="panelTpl; context: { panel: right, side: 'right' }"
+            ></ng-container>
+          </div>
+
+          <!-- List of differences -->
+          <aside
+            class="changes-panel"
+            *ngIf="viewMode === 'compare' && diff as d"
+            aria-label="Differences"
+          >
+            <div class="changes-header">
+              {{ d.changes.length }} difference{{ d.changes.length === 1 ? '' : 's' }}
+            </div>
+            <div class="changes-empty" *ngIf="d.changes.length === 0">Nothing to review.</div>
             <button
               type="button"
-              class="close-btn"
-              (click)="closeValidation()"
-              aria-label="Close schema validation"
-              matTooltip="Close"
+              class="change-item"
+              *ngFor="let c of d.changes"
+              (click)="revealChange(c)"
             >
-              <mat-icon>close</mat-icon>
+              <span
+                class="change-path"
+                [ngClass]="'k-' + c.kind"
+                [title]="c.rightPath ? 'Before: ' + c.path + '\nAfter: ' + c.rightPath : c.path"
+                >{{ changeSymbol(c.kind) }} {{ c.path
+                }}<span class="moved" *ngIf="c.rightPath"> → {{ c.rightPath }}</span></span
+              >
+              <span class="change-values">
+                <ng-container *ngIf="c.kind === 'chg'"
+                  ><s>{{ summarize(c.before) }}</s> → <b>{{ summarize(c.after) }}</b></ng-container
+                >
+                <b *ngIf="c.kind === 'add'">{{ summarize(c.after) }}</b>
+                <s *ngIf="c.kind === 'del'">{{ summarize(c.before) }}</s>
+              </span>
             </button>
-          </div>
-          <div class="schema-sub">
-            The {{ v.docSide }} pane, checked against the schema in the {{ v.schemaSide }} pane
-          </div>
-          <div class="changes-empty" *ngIf="v.pending" role="status">Validating…</div>
-          <div class="changes-empty" *ngIf="v.problem">{{ v.problem }}</div>
-          <div class="changes-empty valid" *ngIf="v.result && !v.result.errors.length">
-            <mat-icon>check_circle</mat-icon> The document matches the schema.
-          </div>
-          <button
-            type="button"
-            class="change-item"
-            *ngFor="let e of v.result?.errors"
-            (click)="revealSchemaError(e)"
+          </aside>
+
+          <!-- Schema validation -->
+          <aside
+            class="changes-panel schema-panel"
+            *ngIf="validation as v"
+            aria-label="Schema validation"
           >
-            <span class="change-path k-del">{{ e.path }}</span>
-            <span class="change-values">{{ e.message }}</span>
-          </button>
-          <div class="schema-sub" *ngIf="v.result?.truncated">
-            Stopped after the first {{ v.result!.errors.length }} problems.
-          </div>
-          <div class="schema-sub" *ngIf="v.result?.unsupported?.length">
-            Not checked: {{ v.result!.unsupported.join(', ') }}
-          </div>
-        </aside>
-      </div>
+            <div class="changes-header">
+              <span>{{
+                v.result
+                  ? v.result.errors.length
+                    ? v.result.errors.length +
+                      (v.result.truncated ? '+' : '') +
+                      ' problem' +
+                      (v.result.errors.length === 1 ? '' : 's')
+                    : 'Valid'
+                  : 'Schema validation'
+              }}</span>
+              <span class="flex-spacer"></span>
+              <button
+                type="button"
+                class="close-btn"
+                (click)="closeValidation()"
+                aria-label="Close schema validation"
+                matTooltip="Close"
+              >
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+            <div class="schema-sub">
+              The {{ v.docSide }} pane, checked against the schema in the {{ v.schemaSide }} pane
+            </div>
+            <div class="changes-empty" *ngIf="v.pending" role="status">Validating…</div>
+            <div class="changes-empty" *ngIf="v.problem">{{ v.problem }}</div>
+            <div class="changes-empty valid" *ngIf="v.result && !v.result.errors.length">
+              <mat-icon>check_circle</mat-icon> The document matches the schema.
+            </div>
+            <button
+              type="button"
+              class="change-item"
+              *ngFor="let e of v.result?.errors"
+              (click)="revealSchemaError(e)"
+            >
+              <span class="change-path k-del">{{ e.path }}</span>
+              <span class="change-values">{{ e.message }}</span>
+            </button>
+            <div class="schema-sub" *ngIf="v.result?.truncated">
+              Stopped after the first {{ v.result!.errors.length }} problems.
+            </div>
+            <div class="schema-sub" *ngIf="v.result?.unsupported?.length">
+              Not checked: {{ v.result!.unsupported.join(', ') }}
+            </div>
+          </aside>
+        </div>
+      </ng-template>
     </div>
   </div>
 </div>

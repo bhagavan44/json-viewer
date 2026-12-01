@@ -1,0 +1,60 @@
+@use '../../../styles/mixins' as *;
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--panel-bg);
+}
+
+.diff-header {
+  @include bar-header;
+  flex-shrink: 0;
+  // Monaco splits the width left of its 30px overview ruler, so the labels line up with the sides.
+  padding-right: 30px;
+
+  .diff-side {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    padding: 0 12px;
+
+    & + .diff-side {
+      border-left: 1px solid var(--panel-border);
+    }
+  }
+
+  mat-icon {
+    @include icon-size(16px);
+    color: var(--accent);
+    flex-shrink: 0;
+  }
+
+  .side-tag {
+    flex-shrink: 0;
+  }
+
+  .diff-name {
+    @include truncate;
+    min-width: 0;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 13px;
+    color: var(--text-primary);
+
+    &.untitled {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+  }
+}
+
+.diff-host {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}

@@ -10,6 +10,7 @@ import {
   SimpleChanges,
   ViewChild,
 } from '@angular/core';
+import { EDITOR_FONT_FAMILY, loadMonaco } from '../../utils/monaco-loader';
 
 @Component({
   selector: 'app-json-editor',
@@ -36,12 +37,14 @@ export class JsonEditorComponent implements OnInit, OnChanges, OnDestroy {
   private cursorTimer?: ReturnType<typeof setTimeout>;
 
   private editor: any = null;
-  private monacoLoaded = false;
+  private destroyed = false;
   /** Prevents circular update: external code change → setValue → onDidChangeModelContent */
   private suppressChange = false;
 
   ngOnInit(): void {
-    this.loadMonaco();
+    loadMonaco()
+      .then(() => this.initEditor())
+      .catch((e) => console.error(e));
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -73,39 +76,9 @@ export class JsonEditorComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     clearTimeout(this.cursorTimer);
     this.editor?.dispose();
-  }
-
-  private loadMonaco(): void {
-    const win = window as any;
-
-    if (win.monaco) {
-      this.initEditor();
-      return;
-    }
-
-    if (win._monacoLoading) {
-      // Another component is already loading Monaco; wait for the event
-      window.addEventListener('monaco-ready', () => this.initEditor(), { once: true });
-      return;
-    }
-
-    win._monacoLoading = true;
-
-    const script = document.createElement('script');
-    script.src = 'vs/loader.js';
-    script.onload = () => {
-      win.require.config({ paths: { vs: 'vs' } });
-      win.require(['vs/editor/editor.main'], () => {
-        win._monacoLoading = false;
-        this.monacoLoaded = true;
-        window.dispatchEvent(new Event('monaco-ready'));
-        this.initEditor();
-      });
-    };
-    script.onerror = () => console.error('Failed to load Monaco editor from vs/loader.js');
-    document.head.appendChild(script);
   }
 
   private applyJump(): void {
@@ -136,7 +109,8 @@ export class JsonEditorComponent implements OnInit, OnChanges, OnDestroy {
 
   private initEditor(): void {
     const monaco = (window as any).monaco;
-    if (!monaco || !this.editorHost) return;
+    // The pane can be closed (or switched to a tree) before Monaco has loaded.
+    if (!monaco || !this.editorHost || this.destroyed) return;
 
     this.editor = monaco.editor.create(this.editorHost.nativeElement, {
       value: this.code,
@@ -147,7 +121,7 @@ export class JsonEditorComponent implements OnInit, OnChanges, OnDestroy {
       // File drops are handled by the app (they open the file in this pane), not inserted as text.
       dropIntoEditor: { enabled: false },
       fontSize: 14,
-      fontFamily: "'Cascadia Code', 'Fira Code', 'Consolas', monospace",
+      fontFamily: EDITOR_FONT_FAMILY,
       fontLigatures: true,
       tabSize: 2,
       formatOnPaste: true,

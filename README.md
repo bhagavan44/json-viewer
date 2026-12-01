@@ -36,6 +36,7 @@ Built with Angular 22, Angular Material and the Monaco editor.
 - **Ignore paths**: JSONPath expressions, separated by commas (for example `$..updatedAt, $.meta`), are left out of the comparison on both sides.
 - **JSON Patch**: copies an RFC 6902 patch that turns the left document into the right one (arrays are patched by position; ignored paths are left out).
 - **Match array items by key** (on by default): items in arrays of records are paired by an identifying key such as `id`, `sku` or `orderId`, so an inserted, removed or reordered item does not mark every following item as changed. The compare bar names the keys used. Arrays without such a key, or with the option off, are compared by index.
+- **Structural | Text**: *Text* shows a side-by-side line diff of the two panes instead (inline on narrow screens), with the added and removed line counts. It shows formatting, indentation and key-order changes, and works on text that is not valid JSON. **Normalise** sorts the keys and formats both documents first, so only differences in the data are left (it needs valid JSON in both panes). The text diff is read-only; switch to Workspace to edit. The mode is kept in the session and in share links.
 
 **Work with the JSON**
 - Format, minify, sort keys, paste, copy, save, clear.
@@ -141,6 +142,7 @@ src/app/
     json-tree/                     Tree: search, JSONPath, diff marks, virtual scrolling, keyboard
     json-tree-node/                One fixed-height row of the tree
     json-table/                    Table view: array picker, sort, filter, CSV
+    json-text-diff/                Compare as text (Monaco's diff editor)
     command-palette/               Ctrl/Cmd+K palette
   utils/
     json-parse.ts                  Lossless number parsing
@@ -155,6 +157,8 @@ src/app/
     json-edit.ts                   Edits to JSON text that keep its formatting
     json-redact.ts                 Hiding sensitive values
     monaco-errors.ts               Drops Monaco's own cancellation errors (installed in main.ts)
+    monaco-loader.ts               Loads Monaco from /vs/ once, for the editor and the text diff
+    json-text-diff.ts              Normalising for the text diff, and its line counts
     json-repair.ts                 Repairing almost-JSON, JSON Lines, JWT and Base64 decoding
     json-table.ts                  Finding arrays to tabulate, sorting, CSV
     file-store.ts                  Saved files: IndexedDB, with a localStorage fallback

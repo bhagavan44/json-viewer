@@ -4,6 +4,8 @@ const STATE: SharedState = {
   left: '{\n  "name": "Priya",\n  "emoji": "🙂",\n  "big": 1234567890123456789\n}',
   right: '{"name":"Priya","status":"done"}',
   view: 'compare',
+  compareMode: 'structural',
+  normalize: false,
 };
 
 describe('share links', () => {
@@ -12,6 +14,22 @@ describe('share links', () => {
     expect(payload.startsWith('r.')).toBe(true);
     expect(payload).toMatch(/^r\.[A-Za-z0-9_-]+$/); // safe to put in a URL hash
     expect(await decodeShare(payload)).toEqual(STATE);
+  });
+
+  it('round-trips the text compare options', async () => {
+    const text: SharedState = { ...STATE, compareMode: 'text', normalize: true };
+    expect(await decodeShare(await encodeShare(text, false))).toEqual(text);
+  });
+
+  it('opens links from older versions with structural compare', async () => {
+    const old = 'r.' + btoa('{"v":1,"l":"{}","r":"[]","m":"compare"}');
+    expect(await decodeShare(old)).toEqual({
+      left: '{}',
+      right: '[]',
+      view: 'compare',
+      compareMode: 'structural',
+      normalize: false,
+    });
   });
 
   it('round-trips through compression where the engine supports it', async () => {
@@ -28,6 +46,8 @@ describe('share links', () => {
       left: JSON.stringify(Array.from({ length: 500 }, (_, i) => ({ id: i, kind: 'row' }))),
       right: '',
       view: 'edit',
+      compareMode: 'structural',
+      normalize: false,
     };
     const compressed = await encodeShare(big, true);
     const plain = await encodeShare(big, false);
@@ -47,7 +67,13 @@ describe('share links', () => {
     if (typeof CompressionStream === 'undefined' || typeof DecompressionStream === 'undefined')
       return;
     const bomb = await encodeShare(
-      { left: 'a'.repeat(11 * 1024 * 1024), right: '', view: 'edit' },
+      {
+        left: 'a'.repeat(11 * 1024 * 1024),
+        right: '',
+        view: 'edit',
+        compareMode: 'structural',
+        normalize: false,
+      },
       true,
     );
     expect(bomb.length).toBeLessThan(40_000); // tiny on the wire

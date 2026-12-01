@@ -1,4 +1,5 @@
 import { SavedFile } from './file-store';
+import { CompareMode } from './json-text-diff';
 
 export type PanelMode = 'editor' | 'tree' | 'table';
 
@@ -20,6 +21,9 @@ export interface SessionState {
   active: 'left' | 'right';
   matchArrays: boolean;
   ignoreText: string;
+  compareMode: CompareMode;
+  /** Text compare sorts keys and formats both documents first. */
+  normalize: boolean;
   savedFiles: SavedFile[];
 }
 
@@ -40,6 +44,8 @@ export interface Session {
   active: 'left' | 'right';
   matchArrays?: boolean;
   ignoreText?: string;
+  compareMode?: CompareMode;
+  normalize?: boolean;
 }
 
 /** A stored session, checked and ready to apply. */
@@ -50,6 +56,9 @@ export interface RestoredSession {
   active: 'left' | 'right';
   matchArrays: boolean;
   ignoreText: string;
+  compareMode: CompareMode;
+  /** Text compare sorts keys and formats both documents first. */
+  normalize: boolean;
 }
 
 function toPaneSession(pane: PaneState, files: SavedFile[], maxText: number): PaneSession {
@@ -77,6 +86,8 @@ export function toSession(state: SessionState, maxText: number): Session {
     active: state.active,
     matchArrays: state.matchArrays,
     ignoreText: state.ignoreText,
+    compareMode: state.compareMode,
+    normalize: state.normalize,
   };
 }
 
@@ -104,5 +115,7 @@ export function readSession(stored: unknown, files: SavedFile[]): RestoredSessio
     active: session.active === 'right' ? 'right' : 'left',
     matchArrays: session.matchArrays !== false,
     ignoreText: typeof session.ignoreText === 'string' ? session.ignoreText : '',
+    compareMode: session.compareMode === 'text' ? 'text' : 'structural',
+    normalize: session.normalize === true,
   };
 }

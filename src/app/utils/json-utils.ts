@@ -53,3 +53,16 @@ export function looksLikeSchema(value: unknown): boolean {
     (v['type'] === 'object' && jsonTypeOf(v['properties']) === 'object')
   );
 }
+
+/** A copy of a document with every object's keys sorted A → Z, at any depth. */
+export function sortJsonKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortJsonKeys);
+  if (jsonTypeOf(value) !== 'object') return value;
+  const obj = value as Record<string, unknown>;
+  // fromEntries defines own properties, so a "__proto__" key is kept as a key
+  return Object.fromEntries(
+    Object.keys(obj)
+      .sort()
+      .map((k) => [k, sortJsonKeys(obj[k])]),
+  );
+}

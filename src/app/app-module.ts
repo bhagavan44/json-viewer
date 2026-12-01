@@ -26,6 +26,7 @@ import { SaveDialogComponent } from './components/save-dialog/save-dialog.compon
 import { FilesPanelComponent } from './components/files-panel/files-panel.component';
 import { AppHeaderComponent } from './components/app-header/app-header.component';
 import { CompareBarComponent } from './components/compare-bar/compare-bar.component';
+import { JsonTextDiffComponent } from './components/json-text-diff/json-text-diff.component';
 
 @NgModule({
   declarations: [
@@ -39,6 +40,7 @@ import { CompareBarComponent } from './components/compare-bar/compare-bar.compon
     FilesPanelComponent,
     AppHeaderComponent,
     CompareBarComponent,
+    JsonTextDiffComponent,
   ],
   imports: [
     BrowserModule,
