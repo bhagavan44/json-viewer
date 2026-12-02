@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/bhagavan44/json-viewer/compare/v0.6.0...v0.7.0) (2026-12-01)
+
+
+### Features
+
+* text diff view in Compare ([#105](https://github.com/bhagavan44/json-viewer/issues/105)) ([9bde6e2](https://github.com/bhagavan44/json-viewer/commit/9bde6e24d5eeb48bc3ad8c112ac637766000d7a7)), closes [#63](https://github.com/bhagavan44/json-viewer/issues/63)
+
 ## [0.6.0](https://github.com/bhagavan44/json-viewer/compare/v0.5.2...v0.6.0) (2026-11-29)
 
 
