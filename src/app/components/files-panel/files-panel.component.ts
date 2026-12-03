@@ -1,12 +1,12 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { SavedFile } from '../../utils/file-store';
+import { RecentDoc, SavedFile } from '../../utils/file-store';
 import { byteLength, formatBytes } from '../../utils/json-utils';
 
 export type PaneSide = 'left' | 'right';
 
 /**
- * The saved-files sidebar (a drawer on narrow screens). The parent owns the files, the search
- * query and the rename state, and does the storing.
+ * The saved-files sidebar (a drawer on narrow screens), with the recent documents below the
+ * files. The parent owns the files, the search query and the rename state, and does the storing.
  */
 @Component({
   selector: 'app-files-panel',
@@ -40,10 +40,22 @@ export class FilesPanelComponent {
   @Output() renameCancel = new EventEmitter<void>();
   @Output() fileDelete = new EventEmitter<SavedFile>();
 
-  // The list is re-rendered often; this keeps large files from being re-encoded each time.
-  private sizes = new WeakMap<SavedFile, string>();
+  /** Documents opened from disk or a link and not saved, most recent first. */
+  @Input() recent: RecentDoc[] = [];
+  /** Whether opened documents are being remembered. */
+  @Input() recentEnabled = true;
+  @Output() recentOpen = new EventEmitter<RecentDoc>();
+  @Output() recentOpenIn = new EventEmitter<{ doc: RecentDoc; side: PaneSide }>();
+  @Output() recentSave = new EventEmitter<RecentDoc>();
+  @Output() recentRemove = new EventEmitter<RecentDoc>();
+  @Output() recentClear = new EventEmitter<void>();
+  @Output() recentEnabledChange = new EventEmitter<boolean>();
+  recentExpanded = true;
 
-  fileSize(file: SavedFile): string {
+  // The list is re-rendered often; this keeps large files from being re-encoded each time.
+  private sizes = new WeakMap<{ content: string }, string>();
+
+  fileSize(file: { content: string }): string {
     let size = this.sizes.get(file);
     if (size === undefined) this.sizes.set(file, (size = formatBytes(byteLength(file.content))));
     return size;

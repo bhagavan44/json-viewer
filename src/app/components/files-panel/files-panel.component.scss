@@ -50,14 +50,6 @@
       @include icon-size(16px);
     }
 
-    .files-count {
-      padding: 0 6px;
-      border-radius: 9px;
-      background: rgba(var(--accent-rgb), 0.15);
-      color: var(--accent);
-      letter-spacing: 0;
-    }
-
     .close-btn {
       @include mat.icon-button-overrides(
         (
@@ -131,6 +123,54 @@
     }
   }
 
+  // The small buttons on a file or a recent document.
+  .act-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 4px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: none;
+    color: var(--text-secondary);
+    font: 700 11px var(--font-sans);
+    cursor: pointer;
+
+    mat-icon {
+      @include icon-size(15px);
+    }
+
+    &:hover {
+      color: var(--accent);
+      border-color: rgba(var(--accent-rgb), 0.5);
+    }
+
+    &.pane-open {
+      border-color: var(--panel-border);
+    }
+
+    &.delete-btn:hover {
+      color: var(--color-error);
+      border-color: var(--color-error);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+  }
+
+  // The number beside a section's title.
+  .files-count {
+    padding: 0 6px;
+    border-radius: 9px;
+    background: rgba(var(--accent-rgb), 0.15);
+    color: var(--accent);
+    letter-spacing: 0;
+  }
+
   .files-list {
     flex: 1;
     overflow-y: auto;
@@ -158,7 +198,8 @@
     }
   }
 
-  .file-item {
+  .file-item,
+  .recent-item {
     position: relative;
     padding: 9px 12px;
     border-bottom: 1px solid var(--panel-border);
@@ -188,7 +229,8 @@
         opacity: 0.8;
       }
 
-      .file-name {
+      .file-name,
+      .recent-name {
         font-size: 13px;
         font-weight: 500;
         color: var(--text-primary);
@@ -236,44 +278,6 @@
       display: flex;
     }
 
-    .act-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 24px;
-      height: 22px;
-      padding: 0 4px;
-      border: 1px solid transparent;
-      border-radius: 4px;
-      background: none;
-      color: var(--text-secondary);
-      font: 700 11px var(--font-sans);
-      cursor: pointer;
-
-      mat-icon {
-        @include icon-size(15px);
-      }
-
-      &:hover {
-        color: var(--accent);
-        border-color: rgba(var(--accent-rgb), 0.5);
-      }
-
-      &.pane-open {
-        border-color: var(--panel-border);
-      }
-
-      &.delete-btn:hover {
-        color: #f44336;
-        border-color: rgba(244, 67, 54, 0.5);
-      }
-
-      &:focus-visible {
-        outline: 2px solid var(--accent);
-        outline-offset: 1px;
-      }
-    }
-
     .rename-input {
       width: 100%;
       height: 26px;
@@ -284,6 +288,64 @@
       color: var(--text-primary);
       font-size: 13px;
       outline: none;
+    }
+  }
+
+  // Documents opened from disk or a link and not saved.
+  .recent {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    max-height: 45%;
+    border-top: 1px solid var(--panel-border);
+
+    .recent-header {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 0 6px 0 4px;
+      min-height: 34px;
+      flex-shrink: 0;
+    }
+
+    .recent-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 6px 0 2px;
+      border: 0;
+      border-radius: 4px;
+      background: none;
+      color: var(--text-secondary);
+      font: 600 11px var(--font-sans);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      cursor: pointer;
+
+      mat-icon {
+        @include icon-size(18px);
+      }
+
+      &:hover {
+        color: var(--text-primary);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 1px;
+      }
+    }
+
+    .recent-body {
+      overflow-y: auto;
+    }
+
+    .recent-empty {
+      padding: 4px 14px 14px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      line-height: 1.4;
     }
   }
 }
