@@ -16,6 +16,8 @@ export interface SharedState {
   compareMode: CompareMode;
   /** Text compare sorts keys and formats both documents first. */
   normalize: boolean;
+  /** Sensitive values were hidden before the link was made. Whoever opens it keeps no copy. */
+  redacted?: boolean;
 }
 
 /** Links longer than this may be cut off by chat apps and email clients. */
@@ -88,6 +90,7 @@ export async function encodeShare(
       m: state.view,
       ...(state.compareMode === 'text' && { c: 'text' }),
       ...(state.normalize && { n: 1 }),
+      ...(state.redacted && { x: 1 }),
     }),
   );
   if (!compress) return 'r.' + toBase64Url(bytes);
@@ -120,6 +123,7 @@ export async function decodeShare(payload: string): Promise<SharedState> {
       view: data.m === 'compare' ? 'compare' : 'edit',
       compareMode: data.c === 'text' ? 'text' : 'structural',
       normalize: data.n === 1,
+      ...(data.x === 1 && { redacted: true }),
     };
   } catch (e) {
     // Base64, inflate and JSON failures carry browser-internal messages; give a plain one instead.

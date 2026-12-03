@@ -5,6 +5,7 @@ import {
   LEGACY_FILES_KEY,
   LEGACY_SESSION_KEY,
   LocalStorageFileStore,
+  RecentDoc,
   SavedFile,
 } from './file-store';
 
@@ -162,5 +163,51 @@ describe('LocalStorageFileStore', () => {
     });
     await expect(new LocalStorageFileStore().saveSession({ version: 1 })).rejects.toThrow();
     spy.mockRestore();
+  });
+});
+
+describe('recent documents in the stores', () => {
+  const recent = (id: string, openedAt: number): RecentDoc => ({
+    id,
+    name: `${id}.json`,
+    content: '{}',
+    openedAt,
+  });
+
+  beforeEach(() => {
+    (globalThis as any).indexedDB = new IDBFactory();
+    localStorage.clear();
+  });
+
+  it('IndexedDB lists them newest first, apart from the saved files, and deletes by id', async () => {
+    const store = new IndexedDbFileStore();
+    await store.putRecent(recent('old', 1));
+    await store.putRecent(recent('new', 2));
+    await store.put(file('saved', 3));
+    expect((await store.loadRecent()).map((d) => d.id)).toEqual(['new', 'old']);
+    expect((await store.load()).map((f) => f.id)).toEqual(['saved']);
+
+    await store.deleteRecent(['new', 'old']);
+    expect(await store.loadRecent()).toEqual([]);
+  });
+
+  it('upgrades a version 2 database without losing its files', async () => {
+    const v2 = indexedDB.open('json-viewer', 2);
+    v2.onupgradeneeded = () => {
+      v2.result.createObjectStore('files', { keyPath: 'id' }).put(file('kept', 1));
+      v2.result.createObjectStore('session');
+    };
+    await new Promise((resolve) => (v2.onsuccess = resolve));
+    v2.result.close();
+
+    const store = new IndexedDbFileStore();
+    expect((await store.load()).map((f) => f.id)).toEqual(['kept']);
+    expect(await store.loadRecent()).toEqual([]);
+  });
+
+  it('local storage does not keep them', async () => {
+    const store = new LocalStorageFileStore();
+    await store.putRecent();
+    expect(await store.loadRecent()).toEqual([]);
   });
 });
