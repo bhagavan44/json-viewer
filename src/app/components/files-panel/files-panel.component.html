@@ -120,4 +120,99 @@
       </div>
     </div>
   </div>
+  <section class="recent" aria-label="Recent documents">
+    <div class="recent-header">
+      <button
+        type="button"
+        class="recent-toggle"
+        (click)="recentExpanded = !recentExpanded"
+        [attr.aria-expanded]="recentExpanded"
+      >
+        <mat-icon>{{ recentExpanded ? 'keyboard_arrow_down' : 'chevron_right' }}</mat-icon>
+        <span>Recent</span>
+        <span class="files-count" *ngIf="recentEnabled">{{ recent.length }}</span>
+      </button>
+      <span class="flex-spacer"></span>
+      <button
+        type="button"
+        class="act-btn"
+        *ngIf="recentEnabled && recent.length"
+        (click)="recentClear.emit()"
+        matTooltip="Clear recent"
+        aria-label="Clear recent"
+      >
+        <mat-icon>delete_outline</mat-icon>
+      </button>
+      <button
+        type="button"
+        class="act-btn"
+        (click)="recentEnabledChange.emit(!recentEnabled)"
+        [matTooltip]="
+          recentEnabled ? 'Stop remembering opened documents' : 'Remember opened documents'
+        "
+        [attr.aria-label]="recentEnabled ? 'Turn off recent documents' : 'Turn on recent documents'"
+      >
+        {{ recentEnabled ? 'Turn off' : 'Turn on' }}
+      </button>
+    </div>
+    <div class="recent-body" *ngIf="recentExpanded">
+      <div *ngIf="!recentEnabled || recent.length === 0" class="recent-empty">
+        {{
+          recentEnabled
+            ? 'Files you open or receive as a link, and do not save, are listed here.'
+            : 'Recent documents are off. Nothing you open is remembered.'
+        }}
+      </div>
+      <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- keyboard users open a document with the L / R buttons -->
+      <div *ngFor="let doc of recent" class="recent-item" (click)="recentOpen.emit(doc)">
+        <div class="file-item-main">
+          <mat-icon class="file-icon">insert_drive_file</mat-icon>
+          <span class="recent-name">{{ doc.name }}</span>
+        </div>
+        <div class="file-item-meta">
+          <span class="file-date">{{ formatDate(doc.openedAt) }}</span>
+          <span class="file-size">{{ fileSize(doc) }}</span>
+        </div>
+        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- only stops the click reaching the row; the buttons inside are focusable -->
+        <div class="file-item-actions" (click)="$event.stopPropagation()">
+          <button
+            type="button"
+            class="act-btn pane-open"
+            (click)="recentOpenIn.emit({ doc, side: 'left' })"
+            matTooltip="Open in left pane"
+            aria-label="Open in left pane"
+          >
+            L
+          </button>
+          <button
+            type="button"
+            class="act-btn pane-open"
+            (click)="recentOpenIn.emit({ doc, side: 'right' })"
+            matTooltip="Open in right pane"
+            aria-label="Open in right pane"
+          >
+            R
+          </button>
+          <button
+            type="button"
+            class="act-btn"
+            (click)="recentSave.emit(doc)"
+            matTooltip="Save to the files"
+            aria-label="Save to the files"
+          >
+            <mat-icon>save</mat-icon>
+          </button>
+          <button
+            type="button"
+            class="act-btn delete-btn"
+            (click)="recentRemove.emit(doc)"
+            matTooltip="Remove from recent"
+            aria-label="Remove from recent"
+          >
+            <mat-icon>close</mat-icon>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
 </aside>

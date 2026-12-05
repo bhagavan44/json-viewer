@@ -37,7 +37,7 @@ import { EditError, addChild, deleteAt, renameKey, setValue } from './utils/json
 import { TreeEdit } from './components/json-tree/json-tree.component';
 import { ShareLinkError } from './utils/share-link';
 import { PaletteCommand } from './components/command-palette/command-palette.component';
-import { SavedFile } from './utils/file-store';
+import { RecentDoc, SavedFile } from './utils/file-store';
 import { PANEL_MODES, PaneState, PanelMode, RestoredSession, SessionState } from './utils/session';
 import { SessionService } from './services/session.service';
 import { ShareService } from './services/share.service';
@@ -243,6 +243,13 @@ export class App implements OnDestroy {
   }
   set savedFiles(files: SavedFile[]) {
     this.files.list = files;
+  }
+  /** Documents opened from disk or a link and not saved, most recently opened first. */
+  get recentDocs(): RecentDoc[] {
+    return this.files.recent;
+  }
+  get recentEnabled(): boolean {
+    return this.files.recentEnabled;
   }
   showFilesPanel = typeof window !== 'undefined' && window.innerWidth >= NARROW_BREAKPOINT;
   showSaveDialog = false;
@@ -1069,6 +1076,7 @@ export class App implements OnDestroy {
         this.activePanel = panel;
         const asTree = this.openText(panel, text);
         this.cdr.markForCheck();
+        void this.files.record(file.name, text).then(() => this.cdr.markForCheck());
         this.snackBar.open(
           `Opened "${file.name}" in the ${panel === this.left ? 'left' : 'right'} pane` +
             (asTree ? ` as a tree: ${LARGE_FILE_NOTE}` : ''),
@@ -1219,6 +1227,7 @@ export class App implements OnDestroy {
       view: this.viewMode,
       compareMode: this.compareMode,
       normalize: this.normalize,
+      redacted: hideSensitive,
     });
     if (outcome.status === 'too-large') {
       this.snackBar.open(
@@ -1273,6 +1282,8 @@ export class App implements OnDestroy {
       this.compareMode = shared.compareMode;
       this.normalize = shared.normalize;
       this.share.clearHash();
+      // A link made with the sensitive values hidden is not worth keeping a copy of.
+      if (!shared.redacted) void this.recordShared(shared.left, shared.right);
       const note = !asTree.length
         ? ''
         : asTree.length === 2
@@ -1302,6 +1313,13 @@ export class App implements OnDestroy {
     }
     this.cdr.markForCheck();
     return true;
+  }
+
+  /** Adds the documents of a share link to the recent list, one after the other. */
+  private async recordShared(left: string, right: string): Promise<void> {
+    await this.files.record('Shared link (left)', left);
+    await this.files.record('Shared link (right)', right);
+    this.cdr.markForCheck();
   }
 
   // ── Command palette ───────────────────────────────────────────────────────
@@ -1685,6 +1703,67 @@ export class App implements OnDestroy {
       '',
       { duration: asTree ? 5000 : 1500 },
     );
+  }
+
+  /** Opens a recent document in a pane (the active one by default). */
+  openRecent(doc: RecentDoc, panel: PanelState = this.activePanel ?? this.left): void {
+    panel.currentFileId = null;
+    panel.sourceName = doc.name;
+    this.activePanel = panel;
+    const asTree = this.openText(panel, doc.content);
+    if (this.isNarrow) this.closeFilesPanel();
+    const side = panel === this.left ? 'left' : 'right';
+    this.snackBar.open(
+      `Opened "${doc.name}" in the ${side} pane` + (asTree ? ` as a tree: ${LARGE_FILE_NOTE}` : ''),
+      '',
+      { duration: asTree ? 5000 : 1500 },
+    );
+  }
+
+  async saveRecent(doc: RecentDoc): Promise<void> {
+    try {
+      const file = await this.files.saveRecent(doc);
+      // A pane that still shows the document now belongs to the saved file.
+      for (const p of [this.left, this.right]) {
+        if (!p.currentFileId && p.sourceName === doc.name && p.jsonText === doc.content)
+          p.currentFileId = file.id;
+      }
+      this.snackBar.open(`Saved as "${doc.name}"`, '', { duration: 2000 });
+    } catch {
+      this.snackBar.open(
+        `Could not save "${doc.name}": browser storage is full or unavailable`,
+        'Dismiss',
+        { duration: 6000 },
+      );
+    }
+    this.cdr.markForCheck();
+  }
+
+  async removeRecent(doc: RecentDoc): Promise<void> {
+    await this.files.removeRecent(doc.id).catch(() => undefined);
+    this.cdr.markForCheck();
+  }
+
+  async clearRecent(): Promise<void> {
+    try {
+      await this.files.clearRecent();
+      this.snackBar.open('Cleared the recent documents', '', { duration: 1800 });
+    } catch {
+      this.snackBar.open('Could not clear the recent documents', 'Dismiss', { duration: 4000 });
+    }
+    this.cdr.markForCheck();
+  }
+
+  async setRecentEnabled(enabled: boolean): Promise<void> {
+    await this.files.setRecentEnabled(enabled);
+    this.snackBar.open(
+      enabled
+        ? 'Remembering opened documents'
+        : 'Recent documents are off, and the list is cleared',
+      '',
+      { duration: 2200 },
+    );
+    this.cdr.markForCheck();
   }
 
   isOpenIn(file: SavedFile, panel: PanelState): boolean {

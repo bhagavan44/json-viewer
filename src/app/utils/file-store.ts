@@ -5,6 +5,14 @@ export interface SavedFile {
   savedAt: number;
 }
 
+/** A document that was opened from disk, dropped or opened from a share link, but not saved. */
+export interface RecentDoc {
+  id: string;
+  name: string;
+  content: string;
+  openedAt: number;
+}
+
 /**
  * Persistent store for saved files. Every write touches one file only, so two tabs
  * saving different files never overwrite each other. Other tabs are told about a
@@ -18,6 +26,12 @@ export interface FileStore {
   delete(id: string): Promise<void>;
   /** Calls `listener` when another tab changes the files. */
   watch(listener: () => void): () => void;
+  /** The recent documents, most recently opened first. Empty where the store cannot keep them. */
+  loadRecent(): Promise<RecentDoc[]>;
+  /** Adds or replaces a recent document. */
+  putRecent(doc: RecentDoc): Promise<void>;
+  /** Removes the recent documents with these ids. */
+  deleteRecent(ids: string[]): Promise<void>;
   /** The last saved session, or null when there is none. The caller validates its shape. */
   loadSession(): Promise<unknown>;
   /** Replaces the saved session. Rejects when the browser refuses (e.g. storage full). */
@@ -29,9 +43,10 @@ export interface FileStore {
 export const LEGACY_FILES_KEY = 'json-viewer-files';
 export const LEGACY_SESSION_KEY = 'json-viewer-session';
 const DB_NAME = 'json-viewer';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const STORE = 'files';
 const SESSION_STORE = 'session';
+const RECENT_STORE = 'recent';
 /** The session is one record under this key. */
 const SESSION_ID = 'current';
 /** localStorage holds about 5 MB for the whole origin, shared with the saved-files fallback. */
@@ -40,6 +55,16 @@ const INDEXED_DB_SESSION_LIMIT = 20_000_000;
 const CHANNEL = 'json-viewer-files';
 
 const newestFirst = (files: SavedFile[]) => files.sort((a, b) => b.savedAt - a.savedAt);
+
+function isRecentDoc(d: any): d is RecentDoc {
+  return (
+    !!d &&
+    typeof d.id === 'string' &&
+    typeof d.name === 'string' &&
+    typeof d.content === 'string' &&
+    typeof d.openedAt === 'number'
+  );
+}
 
 function isSavedFile(f: any): f is SavedFile {
   return (
@@ -90,6 +115,7 @@ export class IndexedDbFileStore implements FileStore {
         const db = req.result;
         if (e.oldVersion < 1) db.createObjectStore(STORE, { keyPath: 'id' });
         if (e.oldVersion < 2) db.createObjectStore(SESSION_STORE);
+        if (e.oldVersion < 3) db.createObjectStore(RECENT_STORE, { keyPath: 'id' });
       };
       req.onsuccess = () => {
         const db = req.result;
@@ -152,6 +178,28 @@ export class IndexedDbFileStore implements FileStore {
     this.channel?.postMessage('changed');
   }
 
+  async loadRecent(): Promise<RecentDoc[]> {
+    const db = await this.open();
+    const req = db.transaction(RECENT_STORE).objectStore(RECENT_STORE).getAll();
+    await done(req);
+    return (req.result as any[]).filter(isRecentDoc).sort((a, b) => b.openedAt - a.openedAt);
+  }
+
+  async putRecent(doc: RecentDoc): Promise<void> {
+    const tx = (await this.open()).transaction(RECENT_STORE, 'readwrite');
+    tx.objectStore(RECENT_STORE).put(doc);
+    await done(tx);
+    this.channel?.postMessage('changed');
+  }
+
+  async deleteRecent(ids: string[]): Promise<void> {
+    if (!ids.length) return;
+    const tx = (await this.open()).transaction(RECENT_STORE, 'readwrite');
+    for (const id of ids) tx.objectStore(RECENT_STORE).delete(id);
+    await done(tx);
+    this.channel?.postMessage('changed');
+  }
+
   async loadSession(): Promise<unknown> {
     const req = (await this.open())
       .transaction(SESSION_STORE)
@@ -193,6 +241,19 @@ export class LocalStorageFileStore implements FileStore {
 
   async delete(id: string): Promise<void> {
     this.write(readLegacy().filter((f) => f.id !== id));
+  }
+
+  // Recent documents are not kept here: localStorage is small, and shared with the saved files.
+  async loadRecent(): Promise<RecentDoc[]> {
+    return [];
+  }
+
+  async putRecent(): Promise<void> {
+    /* not kept */
+  }
+
+  async deleteRecent(): Promise<void> {
+    /* not kept */
   }
 
   async loadSession(): Promise<unknown> {

@@ -11,6 +11,7 @@ Built with Angular 22, Angular Material and the Monaco editor.
 - A saved-files sidebar. Use the **L** / **R** buttons on a file to open it in a specific pane. Search matches file names and contents.
 - Open a file from disk (pick two to fill both panes), or drop files onto a pane. **Download** a pane as `.json`.
 - Your session is restored on reload: both panes, unsaved text, view modes.
+- **Recent**: documents you open from disk, drop on a pane or open from a share link, and do not save, are listed under *Recent* in the sidebar (the last 10, each up to about 1 MB, kept in IndexedDB). Click one to open it, use **L** / **R** for a pane, or the save button to turn it into a saved file. *Clear* empties the list, and *Turn off* stops recording and forgets what was kept. Documents from a link made with *Copy link, hiding sensitive values* are never recorded.
 - Files you save are kept in the browser (IndexedDB). Several tabs can save at the same time without losing each other's files, and every tab's list stays up to date. Deleting a file offers **Undo**.
 - Works offline and can be installed as an app: a service worker (production builds) caches the app after the first visit, and the editor's files the first time you use them. When a new version has downloaded, a message offers **Reload**.
 
@@ -92,6 +93,7 @@ Inside a filter: `@` is the current item, `$` the root; compare with `== != < <=
 ## Limits
 
 - Saved files have no fixed size limit beyond the browser's storage quota. If IndexedDB is unavailable (some private modes), they fall back to local storage, which holds about 5 MB. A save that fails shows an error, and the pane stays marked as unsaved.
+- Recent documents need IndexedDB: where only local storage is available, the list stays empty.
 - Files over 25 MB are not opened. Share links over 100,000 characters are refused (links over 8,000 may be cut off by chat apps).
 - Documents over 5 million characters (about 5 MB), whether opened from disk or the saved files or from a share link, open in the tree instead of the editor, because the editor is slow with very large text. The pane shows *Parsing…* until the tree is ready. Switch the pane to **Editor** to edit the text; a pane already showing a table stays a table.
 - Unsaved text over 20 MB is not kept in the session (2 MB when IndexedDB is unavailable and local storage is used).
@@ -102,7 +104,7 @@ Inside a filter: `@` is the current item, `$` the root; compare with `== != < <=
 
 ## Privacy
 
-Your documents never leave the browser: there is no backend, saved files live in the browser, and a share link carries its document in the URL hash (`#s=…`), which browsers do not send to a server.
+Your documents never leave the browser: there is no backend, saved files and the recent documents live in the browser (turn the recent list off in the sidebar to keep nothing), and a share link carries its document in the URL hash (`#s=…`), which browsers do not send to a server.
 
 The hosted app does collect anonymous page-view statistics with [Vercel Web Analytics](https://vercel.com/docs/analytics/privacy-policy) (page path, referrer, country, browser, OS and device type; no cookies). Document contents are never part of this data, and the URL hash is removed before an event is sent. The analytics script loads in production builds only, and only when the page is served from a `*.vercel.app` host (or a custom domain listed in `VERCEL_ANALYTICS_HOSTS` in `src/app/utils/analytics.ts`), because Vercel is the only host that serves it. It is skipped on localhost, loopback addresses and every other host, so the dev server (`npm start`), the end-to-end tests and self-hosted builds (nginx, GitHub Pages, a static server) make no request for it. If you deploy your own copy to Vercel and do not want it, delete `startAnalytics()` in `src/main.ts`.
 
@@ -162,6 +164,7 @@ src/app/
     json-repair.ts                 Repairing almost-JSON, JSON Lines, JWT and Base64 decoding
     json-table.ts                  Finding arrays to tabulate, sorting, CSV
     file-store.ts                  Saved files: IndexedDB, with a localStorage fallback
+    recent-docs.ts                 The recent list: adding a document, de-duplicating, the cap
     json-path.ts                   JSONPath evaluator
     json-convert.ts, json-schema.ts   YAML, TypeScript, C# and JSON Schema output
     json-error.ts                  Parse error locations

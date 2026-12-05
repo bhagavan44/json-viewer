@@ -89,3 +89,13 @@ describe('share links', () => {
     }
   });
 });
+
+describe('redacted share links', () => {
+  it('carry a flag, written only when set', async () => {
+    const redacted: SharedState = { ...STATE, redacted: true };
+    expect(await decodeShare(await encodeShare(redacted, false))).toEqual(redacted);
+    expect(JSON.stringify(await decodeShare(await encodeShare(STATE, false)))).not.toContain(
+      'redacted',
+    );
+  });
+});

@@ -62,6 +62,14 @@
       (renameConfirm)="confirmRename($event)"
       (renameCancel)="cancelRename()"
       (fileDelete)="deleteFile($event.id)"
+      [recent]="recentDocs"
+      [recentEnabled]="recentEnabled"
+      (recentOpen)="openRecent($event)"
+      (recentOpenIn)="openRecent($event.doc, $event.side === 'left' ? left : right)"
+      (recentSave)="saveRecent($event)"
+      (recentRemove)="removeRecent($event)"
+      (recentClear)="clearRecent()"
+      (recentEnabledChange)="setRecentEnabled($event)"
     >
     </app-files-panel>
 

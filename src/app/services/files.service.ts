@@ -1,5 +1,15 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
-import { FileStore, LocalStorageFileStore, SavedFile, createFileStore } from '../utils/file-store';
+import {
+  FileStore,
+  LocalStorageFileStore,
+  RecentDoc,
+  SavedFile,
+  createFileStore,
+} from '../utils/file-store';
+import { planRecent } from '../utils/recent-docs';
+
+/** Set to `off` when the person turns recent documents off. */
+export const RECENT_OFF_KEY = 'json-viewer-recent-off';
 
 /**
  * The saved files. Loads them, keeps the list in step with other tabs, and saves, renames and
@@ -18,6 +28,16 @@ export class FilesService implements OnDestroy {
   }
   set list(files: SavedFile[]) {
     this.files.set(files);
+  }
+  private readonly recentDocs = signal<RecentDoc[]>([]);
+  /** Documents opened from disk or a link but not saved, most recently opened first. */
+  get recent(): RecentDoc[] {
+    return this.recentDocs();
+  }
+  private readonly recentOn = signal(readRecentOn());
+  /** Whether opened documents are remembered. Off, nothing is recorded and the list is empty. */
+  get recentEnabled(): boolean {
+    return this.recentOn();
   }
   private current: FileStore = createFileStore();
   private unwatch?: () => void;
@@ -39,6 +59,7 @@ export class FilesService implements OnDestroy {
       this.current = new LocalStorageFileStore();
       this.list = await this.current.load().catch(() => []);
     }
+    await this.loadRecent();
     return this.list;
   }
 
@@ -68,7 +89,7 @@ export class FilesService implements OnDestroy {
   /** Stores `content` as a new file, or over the file with `id`, and moves it to the top. */
   async save(name: string, content: string, id?: string): Promise<SavedFile> {
     const file: SavedFile = {
-      id: id ?? Date.now().toString(36) + Math.random().toString(36).slice(2),
+      id: id ?? newId(),
       name,
       content,
       savedAt: Date.now(),
@@ -98,16 +119,82 @@ export class FilesService implements OnDestroy {
     );
   }
 
+  /**
+   * Remembers a document that was opened but not saved. Never throws: a failure only means the
+   * document is not listed.
+   */
+  async record(name: string, content: string): Promise<void> {
+    if (!this.recentOn()) return;
+    const doc: RecentDoc = { id: newId(), name, content, openedAt: Date.now() };
+    const plan = planRecent(this.recentDocs(), doc);
+    if (!plan) return;
+    try {
+      await this.current.putRecent(doc);
+      await this.current.deleteRecent(plan.evicted);
+      this.recentDocs.set(plan.list);
+    } catch {
+      /* storage full or unavailable */
+    }
+  }
+
+  /** Saves a recent document as a file, and takes it off the recent list. */
+  async saveRecent(doc: RecentDoc): Promise<SavedFile> {
+    const file = await this.save(doc.name, doc.content);
+    await this.removeRecent(doc.id).catch(() => undefined);
+    return file;
+  }
+
+  async removeRecent(id: string): Promise<void> {
+    await this.current.deleteRecent([id]);
+    this.recentDocs.set(this.recentDocs().filter((d) => d.id !== id));
+  }
+
+  async clearRecent(): Promise<void> {
+    await this.current.deleteRecent(this.recentDocs().map((d) => d.id));
+    this.recentDocs.set([]);
+  }
+
+  /** Turning it off also forgets what was recorded. */
+  async setRecentEnabled(enabled: boolean): Promise<void> {
+    try {
+      if (enabled) localStorage.removeItem(RECENT_OFF_KEY);
+      else localStorage.setItem(RECENT_OFF_KEY, '1');
+    } catch {
+      /* the choice then lasts until the page is closed */
+    }
+    this.recentOn.set(enabled);
+    if (!enabled) await this.clearRecent().catch(() => undefined);
+  }
+
   ngOnDestroy(): void {
     this.unwatch?.();
+  }
+
+  private async loadRecent(): Promise<void> {
+    try {
+      this.recentDocs.set(this.recentOn() ? await this.current.loadRecent() : []);
+    } catch {
+      this.recentDocs.set([]);
+    }
   }
 
   private async reload(changed: () => void): Promise<void> {
     try {
       this.list = await this.current.load();
+      await this.loadRecent();
       changed();
     } catch {
       /* keep the current list */
     }
+  }
+}
+
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+function readRecentOn(): boolean {
+  try {
+    return localStorage.getItem(RECENT_OFF_KEY) !== '1';
+  } catch {
+    return true;
   }
 }
