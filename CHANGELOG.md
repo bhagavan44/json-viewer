@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/bhagavan44/json-viewer/compare/v0.7.0...v0.8.0) (2026-12-05)
+
+
+### Features
+
+* recent documents in the files sidebar ([#108](https://github.com/bhagavan44/json-viewer/issues/108)) ([618c386](https://github.com/bhagavan44/json-viewer/commit/618c386d36c4ba876c9a6df39217d60598a5e257))
+
 ## [0.7.0](https://github.com/bhagavan44/json-viewer/compare/v0.6.0...v0.7.0) (2026-12-01)
 
 
