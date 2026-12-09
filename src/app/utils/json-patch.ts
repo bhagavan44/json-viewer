@@ -48,10 +48,18 @@ export function jsonPatch(
       const common = Math.min(a.length, b.length);
       for (let i = 0; i < common; i++)
         walk(a[i], b[i], `${pointer}/${i}`, childPath(path, i, true));
-      for (let i = a.length - 1; i >= b.length; i--)
-        ops.push({ op: 'remove', path: `${pointer}/${i}` });
-      for (let i = a.length; i < b.length; i++)
-        ops.push({ op: 'add', path: `${pointer}/${i}`, value: b[i] });
+      for (let i = a.length - 1; i >= b.length; i--) {
+        if (!ignore.has(childPath(path, i, true))) {
+          ops.push({ op: 'remove', path: `${pointer}/${i}` });
+        }
+      }
+      // A skipped addition leaves no slot in the patched array. Keep output indexes contiguous.
+      let appendAt = a.length;
+      for (let i = a.length; i < b.length; i++) {
+        if (!ignore.has(childPath(path, i, true))) {
+          ops.push({ op: 'add', path: `${pointer}/${appendAt++}`, value: b[i] });
+        }
+      }
     } else if (!sameScalar(a, b)) {
       ops.push({ op: 'replace', path: pointer, value: b });
     }

@@ -66,4 +66,24 @@ describe('jsonPatch', () => {
     const ops = jsonPatch(parseJson('{"id": 1}'), parseJson('{"id": 1234567890123456789}'));
     expect(stringifyJson(ops)).toBe('[{"op":"replace","path":"/id","value":1234567890123456789}]');
   });
+
+  it('leaves ignored trailing removals alone when nearby items are removed', () => {
+    const before = { items: [1, 2, 3, 4] };
+    const ops = jsonPatch(before, { items: [1] }, new Set(['$.items[2]']));
+    expect(ops).toEqual([
+      { op: 'remove', path: '/items/3' },
+      { op: 'remove', path: '/items/1' },
+    ]);
+    expect(apply(before, ops)).toEqual({ items: [1, 3] });
+  });
+
+  it('appends later additions at valid indexes after skipping an ignored item', () => {
+    const before = { items: [1] };
+    const ops = jsonPatch(before, { items: [1, 2, 3, 4] }, new Set(['$.items[1]']));
+    expect(ops).toEqual([
+      { op: 'add', path: '/items/1', value: 3 },
+      { op: 'add', path: '/items/2', value: 4 },
+    ]);
+    expect(apply(before, ops)).toEqual({ items: [1, 3, 4] });
+  });
 });
