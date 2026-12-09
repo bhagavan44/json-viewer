@@ -266,7 +266,7 @@
         mat-icon-button
         class="sm-btn"
         (click)="formatJson(p)"
-        [disabled]="!p.isValid || p.parsedJson === null"
+        [disabled]="!p.isValid"
         matTooltip="Format / Pretty-print"
         aria-label="Format"
       >
@@ -276,7 +276,7 @@
         mat-icon-button
         class="sm-btn"
         (click)="minifyJson(p)"
-        [disabled]="!p.isValid || p.parsedJson === null"
+        [disabled]="!p.isValid"
         matTooltip="Minify — remove whitespace"
         aria-label="Minify"
       >
@@ -286,7 +286,7 @@
         mat-icon-button
         class="sm-btn"
         (click)="sortKeys(p)"
-        [disabled]="!p.isValid || p.parsedJson === null"
+        [disabled]="!p.isValid"
         matTooltip="Sort keys A → Z"
         aria-label="Sort keys"
       >
@@ -482,7 +482,7 @@
     </div>
     <app-json-tree
       *ngIf="isTreeView(p) && !p.parsing"
-      [data]="p.parsedJson"
+      [data]="p.isValid ? p.parsedJson : undefined"
       [error]="p.jsonError"
       [isEmpty]="!p.jsonText.trim()"
       [expandAllTrigger]="p.expandAllTrigger"
@@ -499,7 +499,7 @@
     </app-json-tree>
     <app-json-table
       *ngIf="isTableView(p) && !p.parsing"
-      [data]="p.parsedJson"
+      [data]="p.isValid ? p.parsedJson : undefined"
       [error]="p.jsonError"
       [isEmpty]="!p.jsonText.trim()"
       [fileName]="panelFileName(p)"
@@ -517,12 +517,12 @@
     <div class="footer-left">
       <span
         class="status-badge"
-        [class.valid]="p.isValid && p.parsedJson !== null"
+        [class.valid]="p.isValid"
         [class.invalid]="!p.isValid && !p.parsing && !!p.jsonText.trim()"
         [class.empty]="!p.jsonText.trim() || p.parsing"
       >
         <mat-icon class="status-icon">{{
-          p.isValid && p.parsedJson !== null
+          p.isValid
             ? 'check_circle'
             : !p.jsonText.trim()
               ? 'info'
@@ -531,13 +531,7 @@
                 : 'cancel'
         }}</mat-icon>
         <span>{{
-          p.isValid && p.parsedJson !== null
-            ? 'Valid'
-            : !p.jsonText.trim()
-              ? 'Empty'
-              : p.parsing
-                ? 'Parsing…'
-                : 'Invalid'
+          p.isValid ? 'Valid' : !p.jsonText.trim() ? 'Empty' : p.parsing ? 'Parsing…' : 'Invalid'
         }}</span>
       </span>
       <button

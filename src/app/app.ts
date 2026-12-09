@@ -427,21 +427,21 @@ export class App implements OnDestroy {
 
   formatJson(panel: PanelState): void {
     this.ensureParsed(panel);
-    if (!panel.isValid || panel.parsedJson === null) return;
+    if (!this.isReady(panel)) return;
     panel.jsonText = stringifyJson(panel.parsedJson, 2);
     this.snackBar.open('JSON formatted', '', { duration: 1500 });
   }
 
   minifyJson(panel: PanelState): void {
     this.ensureParsed(panel);
-    if (!panel.isValid || panel.parsedJson === null) return;
+    if (!this.isReady(panel)) return;
     panel.jsonText = stringifyJson(panel.parsedJson);
     this.snackBar.open('JSON minified', '', { duration: 1500 });
   }
 
   sortKeys(panel: PanelState): void {
     this.ensureParsed(panel);
-    if (!panel.isValid || panel.parsedJson === null) return;
+    if (!this.isReady(panel)) return;
     panel.jsonText = stringifyJson(sortJsonKeys(panel.parsedJson), 2);
     this.parsePanel(panel);
     this.snackBar.open('Keys sorted A → Z', '', { duration: 1500 });
@@ -790,7 +790,7 @@ export class App implements OnDestroy {
   }
 
   private isReady(panel: PanelState): boolean {
-    return panel.isValid && panel.parsedJson !== null;
+    return panel.isValid;
   }
 
   get compareReady(): boolean {
