@@ -25,7 +25,7 @@ import {
 } from './utils/json-utils';
 import { JsonErrorLocation, friendlyJsonError, locateJsonError } from './utils/json-error';
 import { parseEmbedded, replaceAt, unwrapAll } from './utils/json-unwrap';
-import { TextFix, findTextFix, toJsonLines } from './utils/json-repair';
+import type { TextFix } from './utils/json-repair';
 import {
   PathSegment,
   pathAtOffset,
@@ -427,6 +427,7 @@ export class App implements OnDestroy {
       panel.jsonError = e.message;
       panel.isValid = false;
       panel.errorLocation = locateJsonError(text, e.message);
+      this.loadRepair();
     }
   }
 
@@ -596,16 +597,35 @@ export class App implements OnDestroy {
   }
 
   private fixMemo = new Map<PanelState, { text: string; fix: TextFix | null }>();
+  private repair?: typeof import('./utils/json-repair');
+  private repairLoading = false;
+
+  private loadRepair(): void {
+    if (this.repair || this.repairLoading) return;
+    this.repairLoading = true;
+    void import('./utils/json-repair')
+      .then((repair) => {
+        this.repair = repair;
+        if (this.showPalette) this.paletteCommands = this.buildCommands();
+        this.cdr.markForCheck();
+      })
+      .catch(() => {
+        // A later parse can retry if the chunk failed to load.
+      })
+      .finally(() => {
+        this.repairLoading = false;
+      });
+  }
 
   /**
    * For a pane whose text is not valid JSON: a fix that turns it into JSON (unescape,
    * decode a JWT or Base64, JSON Lines to an array, or repair). Memoized per text.
    */
   textFix(panel: PanelState): TextFix | null {
-    if (!panel.jsonError) return null;
+    if (!panel.jsonError || !this.repair) return null;
     let memo = this.fixMemo.get(panel);
     if (!memo || memo.text !== panel.jsonText) {
-      memo = { text: panel.jsonText, fix: findTextFix(panel.jsonText) };
+      memo = { text: panel.jsonText, fix: this.repair.findTextFix(panel.jsonText) };
       this.fixMemo.set(panel, memo);
     }
     return memo.fix;
@@ -1470,7 +1490,10 @@ export class App implements OnDestroy {
         add(
           'Convert',
           'Copy as JSON Lines',
-          () => this.copyConverted(p, 'JSON Lines', async (v) => toJsonLines(v)),
+          () =>
+            this.copyConverted(p, 'JSON Lines', async (v) =>
+              (await import('./utils/json-repair')).toJsonLines(v),
+            ),
           true,
         );
       add(
