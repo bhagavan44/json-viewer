@@ -79,8 +79,8 @@
         [(mode)]="compareMode"
         [textStats]="textDiffStats"
         [(normalize)]="normalize"
-        [diff]="diff"
-        [pending]="diffPending && compareReady"
+        [diff]="structuralDiff"
+        [pending]="!isTextCompare && diffPending && compareReady"
         [message]="compareMessage"
         [ready]="compareReady"
         [(ignoreText)]="ignoreText"
@@ -106,6 +106,28 @@
 
       <!-- Split panels -->
       <ng-template #panels>
+        @let changes = structuralDiff;
+        @let schema = validation;
+        @if (isResultsNarrow && (changes || schema)) {
+          <div class="results-bar">
+            <button
+              #resultsToggle
+              type="button"
+              mat-stroked-button
+              [attr.aria-expanded]="resultsOpen"
+              [attr.aria-controls]="resultsOpen ? 'workspace-results' : null"
+              (click)="toggleResults()"
+            >
+              @if (changes) {
+                Differences ({{ changes.changes.length }})
+              } @else if (schema?.result; as result) {
+                Schema results ({{ result.errors.length }}{{ result.truncated ? '+' : '' }})
+              } @else {
+                Schema results
+              }
+            </button>
+          </div>
+        }
         <div class="panels-container">
           <div
             class="panel left-panel"
@@ -156,90 +178,126 @@
           </div>
 
           <!-- List of differences -->
-          <aside
-            class="changes-panel"
-            *ngIf="viewMode === 'compare' && diff as d"
-            aria-label="Differences"
-          >
-            <div class="changes-header">
-              {{ d.changes.length }} difference{{ d.changes.length === 1 ? '' : 's' }}
-            </div>
-            <div class="changes-empty" *ngIf="d.changes.length === 0">Nothing to review.</div>
-            <button
-              type="button"
-              class="change-item"
-              *ngFor="let c of d.changes"
-              (click)="revealChange(c)"
+          @if ((!isResultsNarrow || resultsOpen) && changes; as d) {
+            <aside
+              id="workspace-results"
+              class="changes-panel differences-panel"
+              [class.results-drawer]="isResultsNarrow"
+              aria-label="Differences"
             >
-              <span
-                class="change-path"
-                [ngClass]="'k-' + c.kind"
-                [title]="c.rightPath ? 'Before: ' + c.path + '\nAfter: ' + c.rightPath : c.path"
-                >{{ changeSymbol(c.kind) }} {{ c.path
-                }}<span class="moved" *ngIf="c.rightPath"> → {{ c.rightPath }}</span></span
-              >
-              <span class="change-values">
-                <ng-container *ngIf="c.kind === 'chg'"
-                  ><s>{{ summarize(c.before) }}</s> → <b>{{ summarize(c.after) }}</b></ng-container
+              <div #resultsHeading class="changes-header" tabindex="-1">
+                <span
+                  >{{ d.changes.length }} difference{{ d.changes.length === 1 ? '' : 's' }}</span
                 >
-                <b *ngIf="c.kind === 'add'">{{ summarize(c.after) }}</b>
-                <s *ngIf="c.kind === 'del'">{{ summarize(c.before) }}</s>
-              </span>
-            </button>
-          </aside>
+                @if (isResultsNarrow) {
+                  <span class="flex-spacer"></span>
+                  <button
+                    type="button"
+                    class="close-btn"
+                    (click)="hideResults()"
+                    aria-label="Hide differences"
+                  >
+                    <mat-icon>close</mat-icon>
+                  </button>
+                }
+              </div>
+              @if (d.changes.length) {
+                <cdk-virtual-scroll-viewport
+                  class="difference-list"
+                  [itemSize]="differenceRowHeight"
+                  [style.--difference-content-height]="
+                    d.changes.length * differenceRowHeight + 'px'
+                  "
+                >
+                  <button
+                    type="button"
+                    class="change-item"
+                    *cdkVirtualFor="let c of d.changes"
+                    [style.height.px]="differenceRowHeight"
+                    (click)="revealChange(c)"
+                  >
+                    <span
+                      class="change-path"
+                      [ngClass]="'k-' + c.kind"
+                      [title]="
+                        c.rightPath ? 'Before: ' + c.path + '\nAfter: ' + c.rightPath : c.path
+                      "
+                      >{{ changeSymbol(c.kind) }} {{ c.path
+                      }}<span class="moved" *ngIf="c.rightPath"> → {{ c.rightPath }}</span></span
+                    >
+                    <span class="change-values">
+                      <ng-container *ngIf="c.kind === 'chg'"
+                        ><s>{{ summarize(c.before) }}</s> →
+                        <b>{{ summarize(c.after) }}</b></ng-container
+                      >
+                      <b *ngIf="c.kind === 'add'">{{ summarize(c.after) }}</b>
+                      <s *ngIf="c.kind === 'del'">{{ summarize(c.before) }}</s>
+                    </span>
+                  </button>
+                </cdk-virtual-scroll-viewport>
+              } @else {
+                <div class="changes-empty">Nothing to review.</div>
+              }
+            </aside>
+          }
 
           <!-- Schema validation -->
-          <aside
-            class="changes-panel schema-panel"
-            *ngIf="validation as v"
-            aria-label="Schema validation"
-          >
-            <div class="changes-header">
-              <span>{{
-                v.result
-                  ? v.result.errors.length
-                    ? v.result.errors.length +
-                      (v.result.truncated ? '+' : '') +
-                      ' problem' +
-                      (v.result.errors.length === 1 ? '' : 's')
-                    : 'Valid'
-                  : 'Schema validation'
-              }}</span>
-              <span class="flex-spacer"></span>
+          @if ((!isResultsNarrow || resultsOpen) && schema; as v) {
+            <aside
+              id="workspace-results"
+              class="changes-panel schema-panel"
+              [class.results-drawer]="isResultsNarrow"
+              aria-label="Schema validation"
+            >
+              <div #resultsHeading class="changes-header" tabindex="-1">
+                <span>{{
+                  v.result
+                    ? v.result.errors.length
+                      ? v.result.errors.length +
+                        (v.result.truncated ? '+' : '') +
+                        ' problem' +
+                        (v.result.errors.length === 1 ? '' : 's')
+                      : 'Valid'
+                    : 'Schema validation'
+                }}</span>
+                <span class="flex-spacer"></span>
+                <button
+                  type="button"
+                  class="close-btn"
+                  (click)="isResultsNarrow ? hideResults() : closeValidation()"
+                  [attr.aria-label]="
+                    isResultsNarrow ? 'Hide schema results' : 'Close schema validation'
+                  "
+                  matTooltip="Close"
+                >
+                  <mat-icon>close</mat-icon>
+                </button>
+              </div>
+              <div class="schema-sub">
+                The {{ v.docSide }} pane, checked against the schema in the {{ v.schemaSide }} pane
+              </div>
+              <div class="changes-empty" *ngIf="v.pending" role="status">Validating…</div>
+              <div class="changes-empty" *ngIf="v.problem">{{ v.problem }}</div>
+              <div class="changes-empty valid" *ngIf="v.result && !v.result.errors.length">
+                <mat-icon>check_circle</mat-icon> The document matches the schema.
+              </div>
               <button
                 type="button"
-                class="close-btn"
-                (click)="closeValidation()"
-                aria-label="Close schema validation"
-                matTooltip="Close"
+                class="change-item"
+                *ngFor="let e of v.result?.errors"
+                (click)="revealSchemaError(e)"
               >
-                <mat-icon>close</mat-icon>
+                <span class="change-path k-del">{{ e.path }}</span>
+                <span class="change-values">{{ e.message }}</span>
               </button>
-            </div>
-            <div class="schema-sub">
-              The {{ v.docSide }} pane, checked against the schema in the {{ v.schemaSide }} pane
-            </div>
-            <div class="changes-empty" *ngIf="v.pending" role="status">Validating…</div>
-            <div class="changes-empty" *ngIf="v.problem">{{ v.problem }}</div>
-            <div class="changes-empty valid" *ngIf="v.result && !v.result.errors.length">
-              <mat-icon>check_circle</mat-icon> The document matches the schema.
-            </div>
-            <button
-              type="button"
-              class="change-item"
-              *ngFor="let e of v.result?.errors"
-              (click)="revealSchemaError(e)"
-            >
-              <span class="change-path k-del">{{ e.path }}</span>
-              <span class="change-values">{{ e.message }}</span>
-            </button>
-            <div class="schema-sub" *ngIf="v.result?.truncated">
-              Stopped after the first {{ v.result!.errors.length }} problems.
-            </div>
-            <div class="schema-sub" *ngIf="v.result?.unsupported?.length">
-              Not checked: {{ v.result!.unsupported.join(', ') }}
-            </div>
-          </aside>
+              <div class="schema-sub" *ngIf="v.result?.truncated">
+                Stopped after the first {{ v.result!.errors.length }} problems.
+              </div>
+              <div class="schema-sub" *ngIf="v.result?.unsupported?.length">
+                Not checked: {{ v.result!.unsupported.join(', ') }}
+              </div>
+            </aside>
+          }
         </div>
       </ng-template>
     </div>

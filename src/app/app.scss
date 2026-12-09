@@ -64,6 +64,7 @@
 
 // ─── Split panels ───────────────────────────────────────────────────────────
 .panels-container {
+  position: relative;
   display: flex;
   flex: 1;
   overflow: hidden;
@@ -447,27 +448,28 @@
 }
 
 // ─── Change list and schema validation ──────────────────────────────────────
+.results-bar {
+  display: flex;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  padding: 4px 12px;
+  background: var(--panel-bg);
+  border-bottom: 1px solid var(--panel-border);
+
+  button {
+    @include mat.button-overrides(
+      (
+        outlined-container-shape: 6px,
+        outlined-label-text-color: var(--text-primary),
+        outlined-outline-color: var(--panel-border),
+      )
+    );
+  }
+}
+
 .schema-panel {
   .changes-header {
     gap: 6px;
-  }
-
-  .close-btn {
-    display: inline-flex;
-    padding: 2px;
-    border: 0;
-    border-radius: 4px;
-    background: none;
-    color: inherit;
-    cursor: pointer;
-
-    mat-icon {
-      @include icon-size(16px);
-    }
-
-    &:hover {
-      background: rgba(var(--accent-rgb), 0.12);
-    }
   }
 
   .schema-sub {
@@ -501,6 +503,27 @@
     position: sticky;
     top: 0;
     padding: 0 12px;
+    flex-shrink: 0;
+  }
+
+  .close-btn {
+    @include center-icon;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+
+    mat-icon {
+      @include icon-size(16px);
+    }
+
+    &:hover {
+      background: rgba(var(--accent-rgb), 0.12);
+    }
   }
 
   .changes-empty {
@@ -566,9 +589,36 @@
     }
   }
 
-  // Not enough room for two readable trees plus this list.
-  @media (max-width: 1100px) {
-    display: none;
+  &.results-drawer {
+    position: absolute;
+    inset: 0 0 auto auto;
+    z-index: 25;
+    width: min(100%, 360px);
+    max-height: 100%;
+    border-bottom: 1px solid var(--panel-border);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  }
+}
+
+.differences-panel {
+  display: flex;
+  flex-direction: column;
+
+  &.results-drawer .difference-list {
+    flex: 0 1 auto;
+    height: min(302px, var(--difference-content-height));
+  }
+
+  .difference-list {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .change-path,
+  .change-values {
+    @include truncate;
+    display: block;
+    max-width: 100%;
   }
 }
 
@@ -582,6 +632,11 @@
 
 // ─── Phones: stack the panes so each gets the full width ─────────────────────
 @media (max-width: 760px) {
+  .changes-panel.results-drawer {
+    width: 100%;
+    border-left: 0;
+  }
+
   .panels-container {
     flex-direction: column;
 

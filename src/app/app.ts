@@ -131,6 +131,7 @@ const MAX_LOCATE_CHARS = 10_000_000;
 const MIN_PANE_WIDTH = 200;
 /** Below this width the files sidebar becomes an overlay drawer. */
 const NARROW_BREAKPOINT = 1000;
+const RESULTS_BREAKPOINT = 1100;
 const THEME_KEY = 'json-viewer-theme';
 
 /** Larger files are refused: they would freeze the editor and cannot be kept in browser storage. */
@@ -176,6 +177,7 @@ export class App implements OnDestroy {
     return this.view();
   }
   set viewMode(mode: 'edit' | 'compare') {
+    if (mode !== this.view()) this.resultsOpen = false;
     this.view.set(mode);
   }
   changesOnly = false;
@@ -198,7 +200,10 @@ export class App implements OnDestroy {
     return this.compareBy();
   }
   set compareMode(mode: CompareMode) {
-    if (mode !== this.compareBy()) this.textDiffStats = null;
+    if (mode !== this.compareBy()) {
+      this.textDiffStats = null;
+      this.resultsOpen = false;
+    }
     this.compareBy.set(mode);
   }
   /** Text compare sorts keys and formats both documents first. */
@@ -810,6 +815,10 @@ export class App implements OnDestroy {
     return this.viewMode === 'compare' && this.compareMode === 'text';
   }
 
+  get structuralDiff(): DiffResult | null {
+    return this.viewMode === 'compare' && !this.isTextCompare ? this.diff : null;
+  }
+
   private normalizedMemo = new Map<PanelState, { doc: unknown; text: string }>();
 
   /**
@@ -869,6 +878,7 @@ export class App implements OnDestroy {
   }
 
   closeValidation(): void {
+    this.resultsOpen = false;
     this.validationDoc = null;
   }
 
@@ -902,6 +912,7 @@ export class App implements OnDestroy {
   }
 
   revealSchemaError(error: SchemaError): void {
+    this.hideResults();
     const docPanel = this.validationDoc === 'right' ? this.right : this.left;
     this.navigateTo(docPanel, error.path);
   }
@@ -932,6 +943,7 @@ export class App implements OnDestroy {
 
   /** Each side reveals its own path: a matched array item can sit at different indexes. */
   revealChange(entry: DiffEntry): void {
+    this.hideResults();
     if (entry.kind !== 'add') this.navigateTo(this.left, entry.path);
     if (entry.kind !== 'del') this.navigateTo(this.right, entry.rightPath ?? entry.path);
   }
@@ -942,6 +954,31 @@ export class App implements OnDestroy {
 
   changeSymbol(kind: DiffEntry['kind']): string {
     return { add: '+', del: '−', chg: '~' }[kind];
+  }
+
+  @ViewChild('resultsToggle', { read: ElementRef })
+  private resultsToggle?: ElementRef<HTMLButtonElement>;
+  @ViewChild('resultsHeading', { read: ElementRef })
+  private resultsHeading?: ElementRef<HTMLElement>;
+  resultsOpen = false;
+  readonly differenceRowHeight = 44;
+
+  get isResultsNarrow(): boolean {
+    return window.innerWidth <= RESULTS_BREAKPOINT;
+  }
+
+  toggleResults(): void {
+    if (this.resultsOpen) return this.hideResults();
+    this.resultsOpen = true;
+    setTimeout(() => {
+      if (this.resultsOpen) this.resultsHeading?.nativeElement.focus();
+    });
+  }
+
+  hideResults(): void {
+    if (!this.resultsOpen) return;
+    this.resultsOpen = false;
+    this.resultsToggle?.nativeElement.focus();
   }
 
   swapPanels(): void {
@@ -1539,13 +1576,15 @@ export class App implements OnDestroy {
     }
     if (this.showFilesPanel && this.isNarrow) {
       this.closeFilesPanel();
+      return;
     }
+    this.hideResults();
   }
 
-  /** Re-evaluates `isNarrow` (and the drawer backdrop) when the window resizes. */
+  /** Re-evaluates the drawer layouts when the window resizes. */
   @HostListener('window:resize')
   onWindowResize(): void {
-    // Intentionally empty: the listener only triggers a change-detection pass.
+    if (!this.isResultsNarrow) this.resultsOpen = false;
   }
 
   get isNarrow(): boolean {

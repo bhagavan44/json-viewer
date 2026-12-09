@@ -32,7 +32,7 @@ Built with Angular 22, Angular Material and the Monaco editor.
 - Supports draft 7 to 2020-12: types, `enum`/`const`, string, number, array and object constraints, `required`, `additionalProperties`, `patternProperties`, `allOf`/`anyOf`/`oneOf`/`not`, `if`/`then`/`else`, and local `$ref`. Formats `date-time`, `date`, `time`, `email`, `uuid`, `uri` and `ipv4` are checked. Keywords it does not check are listed.
 
 **Compare**
-- **Workspace | Compare** switch in the header. Compare shows added, removed and changed counts, a clickable list of differences (old → new), a **Changes only** filter and **Swap sides**.
+- **Workspace | Compare** switch in the header. Compare shows added, removed and changed counts, a clickable list of differences (old → new), a **Changes only** filter and **Swap sides**. On narrow screens, use **Differences** or **Schema results** to open the results panel.
 - Objects are compared by key, so key order does not matter.
 - **Ignore paths**: JSONPath expressions, separated by commas (for example `$..updatedAt, $.meta`), are left out of the comparison on both sides.
 - **JSON Patch**: copies an RFC 6902 patch that turns the left document into the right one (arrays are patched by position; ignored paths are left out).
