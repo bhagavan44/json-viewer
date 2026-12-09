@@ -1119,10 +1119,14 @@ export class App implements OnDestroy {
 
   downloadJson(panel: PanelState): void {
     if (!panel.jsonText.trim()) return;
-    const url = URL.createObjectURL(new Blob([panel.jsonText], { type: 'application/json' }));
+    this.downloadText(panel.jsonText, this.downloadName(panel));
+  }
+
+  private downloadText(text: string, name: string): void {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = this.downloadName(panel);
+    link.download = name;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -1221,6 +1225,8 @@ export class App implements OnDestroy {
       });
       [left, right] = texts;
     }
+    const leftName = this.downloadName(this.left);
+    const rightName = this.downloadName(this.right);
     const outcome = await this.share.copyLink({
       left,
       right,
@@ -1230,11 +1236,21 @@ export class App implements OnDestroy {
       redacted: hideSensitive,
     });
     if (outcome.status === 'too-large') {
-      this.snackBar.open(
-        'Too large for a link. Download the files and send those instead.',
-        'Dismiss',
-        { duration: 6000 },
-      );
+      const hasLeft = !!left.trim();
+      const both = hasLeft && !!right.trim();
+      const name = both ? 'json-viewer-documents.json' : hasLeft ? leftName : rightName;
+      const message = hideSensitive
+        ? 'Too large for a link. Download a copy with sensitive values hidden.'
+        : 'Too large for a link. Download the JSON to share it as a file.';
+      this.snackBar
+        .open(message, 'Download', { duration: 10000 })
+        .onAction()
+        .subscribe(() =>
+          this.downloadText(
+            both ? JSON.stringify({ left, right }, null, 2) : hasLeft ? left : right,
+            name,
+          ),
+        );
       return;
     }
     if (outcome.status === 'denied') {
