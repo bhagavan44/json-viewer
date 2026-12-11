@@ -12,7 +12,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatMenuModule } from '@angular/material/menu';
-import { MatBadgeModule } from '@angular/material/badge';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { provideServiceWorker } from '@angular/service-worker';
 
@@ -51,7 +50,6 @@ import { JsonTextDiffComponent } from './components/json-text-diff/json-text-dif
     MatTooltipModule,
     MatSnackBarModule,
     MatMenuModule,
-    MatBadgeModule,
     ScrollingModule,
   ],
   providers: [
