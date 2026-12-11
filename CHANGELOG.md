@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.1](https://github.com/bhagavan44/json-viewer/compare/v0.8.0...v0.8.1) (2026-12-11)
+
+
+### Bug Fixes
+
+* review fixes for patches, null documents, sharing and narrow screens ([#115](https://github.com/bhagavan44/json-viewer/issues/115)) ([afde6ee](https://github.com/bhagavan44/json-viewer/commit/afde6ee15f5d3d21f3553be26da34ac747d56bdf))
+
 ## [0.8.0](https://github.com/bhagavan44/json-viewer/compare/v0.7.0...v0.8.0) (2026-12-05)
 
 
