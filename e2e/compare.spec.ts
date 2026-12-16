@@ -102,6 +102,54 @@ test('copies a JSON Patch from the left document to the right one', async ({ pag
   expect(patch).toHaveLength(4);
 });
 
+test('leaves ignored trailing array items out of the copied patch', async ({ page }) => {
+  await openShared(page, '[1,2]', '[1]', 'compare');
+  await page.getByLabel('Paths to ignore (JSONPath, comma-separated)').fill('$[1]');
+  await expect(page.locator('.compare-bar .identical')).toBeVisible();
+  await page.getByRole('button', { name: 'JSON Patch' }).click();
+  await expect(page.getByText('Copied JSON Patch: 0 operations')).toBeVisible();
+  expect(JSON.parse(await readClipboard(page))).toEqual([]);
+});
+
+test('compares null as a valid document and copies its root replacement', async ({ page }) => {
+  await openShared(page, 'null', '{}', 'compare');
+  await expect(leftPanel(page).locator('.status-badge.valid')).toHaveText(/Valid/);
+  await expect(leftPanel(page).locator('.node-row[data-path="$"]')).toContainText('null');
+  await expect(page.locator('.compare-bar .stat.chg')).toContainText('~1 changed');
+  await page.getByRole('button', { name: 'JSON Patch' }).click();
+  await expect(page.getByText('Copied JSON Patch: 1 operation')).toBeVisible();
+  expect(JSON.parse(await readClipboard(page))).toEqual([{ op: 'replace', path: '', value: {} }]);
+});
+
+test('makes differences available in a narrow layout and reveals a selected change', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openShared(page, before, after, 'compare');
+  const show = page.getByRole('button', { name: 'Differences (4)' });
+  const differences = page.getByRole('complementary', { name: 'Differences' });
+  await expect(differences).toHaveCount(0);
+  await show.click();
+  await expect(show).toHaveAttribute('aria-expanded', 'true');
+  await differences.getByRole('button', { name: /\$\.b/ }).click();
+  await expect(differences).toHaveCount(0);
+  await expect(show).toBeFocused();
+  await expect(rightPanel(page).locator('.node-row.selected')).toHaveAttribute('data-path', '$.b');
+});
+
+test('renders only visible differences and can scroll to the final change', async ({ page }) => {
+  const keys = Array.from({ length: 2000 }, (_, i) => 'key' + i);
+  const document = (value: number) =>
+    JSON.stringify(Object.fromEntries(keys.map((k) => [k, value])));
+  await openShared(page, document(0), document(1), 'compare');
+  await expect(page.locator('.changes-header')).toContainText('2000 differences');
+  const items = page.locator('.difference-list .change-item');
+  await expect(items.first()).toBeVisible();
+  expect(await items.count()).toBeLessThan(100);
+  await page.locator('.difference-list').evaluate((el) => (el.scrollTop = el.scrollHeight));
+  await expect(items.filter({ hasText: '$.key1999' })).toBeVisible();
+});
+
 test('compares as text, marking inserted and removed lines', async ({ page }) => {
   await openShared(
     page,

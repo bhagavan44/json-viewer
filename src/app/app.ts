@@ -25,7 +25,7 @@ import {
 } from './utils/json-utils';
 import { JsonErrorLocation, friendlyJsonError, locateJsonError } from './utils/json-error';
 import { parseEmbedded, replaceAt, unwrapAll } from './utils/json-unwrap';
-import { TextFix, findTextFix, toJsonLines } from './utils/json-repair';
+import type { TextFix } from './utils/json-repair';
 import {
   PathSegment,
   pathAtOffset,
@@ -131,6 +131,7 @@ const MAX_LOCATE_CHARS = 10_000_000;
 const MIN_PANE_WIDTH = 200;
 /** Below this width the files sidebar becomes an overlay drawer. */
 const NARROW_BREAKPOINT = 1000;
+const RESULTS_BREAKPOINT = 1100;
 const THEME_KEY = 'json-viewer-theme';
 
 /** Larger files are refused: they would freeze the editor and cannot be kept in browser storage. */
@@ -176,6 +177,7 @@ export class App implements OnDestroy {
     return this.view();
   }
   set viewMode(mode: 'edit' | 'compare') {
+    if (mode !== this.view()) this.resultsOpen = false;
     this.view.set(mode);
   }
   changesOnly = false;
@@ -198,7 +200,10 @@ export class App implements OnDestroy {
     return this.compareBy();
   }
   set compareMode(mode: CompareMode) {
-    if (mode !== this.compareBy()) this.textDiffStats = null;
+    if (mode !== this.compareBy()) {
+      this.textDiffStats = null;
+      this.resultsOpen = false;
+    }
     this.compareBy.set(mode);
   }
   /** Text compare sorts keys and formats both documents first. */
@@ -422,26 +427,27 @@ export class App implements OnDestroy {
       panel.jsonError = e.message;
       panel.isValid = false;
       panel.errorLocation = locateJsonError(text, e.message);
+      this.loadRepair();
     }
   }
 
   formatJson(panel: PanelState): void {
     this.ensureParsed(panel);
-    if (!panel.isValid || panel.parsedJson === null) return;
+    if (!this.isReady(panel)) return;
     panel.jsonText = stringifyJson(panel.parsedJson, 2);
     this.snackBar.open('JSON formatted', '', { duration: 1500 });
   }
 
   minifyJson(panel: PanelState): void {
     this.ensureParsed(panel);
-    if (!panel.isValid || panel.parsedJson === null) return;
+    if (!this.isReady(panel)) return;
     panel.jsonText = stringifyJson(panel.parsedJson);
     this.snackBar.open('JSON minified', '', { duration: 1500 });
   }
 
   sortKeys(panel: PanelState): void {
     this.ensureParsed(panel);
-    if (!panel.isValid || panel.parsedJson === null) return;
+    if (!this.isReady(panel)) return;
     panel.jsonText = stringifyJson(sortJsonKeys(panel.parsedJson), 2);
     this.parsePanel(panel);
     this.snackBar.open('Keys sorted A → Z', '', { duration: 1500 });
@@ -591,16 +597,35 @@ export class App implements OnDestroy {
   }
 
   private fixMemo = new Map<PanelState, { text: string; fix: TextFix | null }>();
+  private repair?: typeof import('./utils/json-repair');
+  private repairLoading = false;
+
+  private loadRepair(): void {
+    if (this.repair || this.repairLoading) return;
+    this.repairLoading = true;
+    void import('./utils/json-repair')
+      .then((repair) => {
+        this.repair = repair;
+        if (this.showPalette) this.paletteCommands = this.buildCommands();
+        this.cdr.markForCheck();
+      })
+      .catch(() => {
+        // A later parse can retry if the chunk failed to load.
+      })
+      .finally(() => {
+        this.repairLoading = false;
+      });
+  }
 
   /**
    * For a pane whose text is not valid JSON: a fix that turns it into JSON (unescape,
    * decode a JWT or Base64, JSON Lines to an array, or repair). Memoized per text.
    */
   textFix(panel: PanelState): TextFix | null {
-    if (!panel.jsonError) return null;
+    if (!panel.jsonError || !this.repair) return null;
     let memo = this.fixMemo.get(panel);
     if (!memo || memo.text !== panel.jsonText) {
-      memo = { text: panel.jsonText, fix: findTextFix(panel.jsonText) };
+      memo = { text: panel.jsonText, fix: this.repair.findTextFix(panel.jsonText) };
       this.fixMemo.set(panel, memo);
     }
     return memo.fix;
@@ -790,7 +815,7 @@ export class App implements OnDestroy {
   }
 
   private isReady(panel: PanelState): boolean {
-    return panel.isValid && panel.parsedJson !== null;
+    return panel.isValid;
   }
 
   get compareReady(): boolean {
@@ -808,6 +833,10 @@ export class App implements OnDestroy {
   /** Compare is showing the text diff instead of the two trees. */
   get isTextCompare(): boolean {
     return this.viewMode === 'compare' && this.compareMode === 'text';
+  }
+
+  get structuralDiff(): DiffResult | null {
+    return this.viewMode === 'compare' && !this.isTextCompare ? this.diff : null;
   }
 
   private normalizedMemo = new Map<PanelState, { doc: unknown; text: string }>();
@@ -869,6 +898,7 @@ export class App implements OnDestroy {
   }
 
   closeValidation(): void {
+    this.resultsOpen = false;
     this.validationDoc = null;
   }
 
@@ -902,6 +932,7 @@ export class App implements OnDestroy {
   }
 
   revealSchemaError(error: SchemaError): void {
+    this.hideResults();
     const docPanel = this.validationDoc === 'right' ? this.right : this.left;
     this.navigateTo(docPanel, error.path);
   }
@@ -932,6 +963,7 @@ export class App implements OnDestroy {
 
   /** Each side reveals its own path: a matched array item can sit at different indexes. */
   revealChange(entry: DiffEntry): void {
+    this.hideResults();
     if (entry.kind !== 'add') this.navigateTo(this.left, entry.path);
     if (entry.kind !== 'del') this.navigateTo(this.right, entry.rightPath ?? entry.path);
   }
@@ -942,6 +974,31 @@ export class App implements OnDestroy {
 
   changeSymbol(kind: DiffEntry['kind']): string {
     return { add: '+', del: '−', chg: '~' }[kind];
+  }
+
+  @ViewChild('resultsToggle', { read: ElementRef })
+  private resultsToggle?: ElementRef<HTMLButtonElement>;
+  @ViewChild('resultsHeading', { read: ElementRef })
+  private resultsHeading?: ElementRef<HTMLElement>;
+  resultsOpen = false;
+  readonly differenceRowHeight = 44;
+
+  get isResultsNarrow(): boolean {
+    return window.innerWidth <= RESULTS_BREAKPOINT;
+  }
+
+  toggleResults(): void {
+    if (this.resultsOpen) return this.hideResults();
+    this.resultsOpen = true;
+    setTimeout(() => {
+      if (this.resultsOpen) this.resultsHeading?.nativeElement.focus();
+    });
+  }
+
+  hideResults(): void {
+    if (!this.resultsOpen) return;
+    this.resultsOpen = false;
+    this.resultsToggle?.nativeElement.focus();
   }
 
   swapPanels(): void {
@@ -1119,10 +1176,14 @@ export class App implements OnDestroy {
 
   downloadJson(panel: PanelState): void {
     if (!panel.jsonText.trim()) return;
-    const url = URL.createObjectURL(new Blob([panel.jsonText], { type: 'application/json' }));
+    this.downloadText(panel.jsonText, this.downloadName(panel));
+  }
+
+  private downloadText(text: string, name: string): void {
+    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = this.downloadName(panel);
+    link.download = name;
     document.body.appendChild(link);
     link.click();
     link.remove();
@@ -1221,6 +1282,8 @@ export class App implements OnDestroy {
       });
       [left, right] = texts;
     }
+    const leftName = this.downloadName(this.left);
+    const rightName = this.downloadName(this.right);
     const outcome = await this.share.copyLink({
       left,
       right,
@@ -1230,11 +1293,21 @@ export class App implements OnDestroy {
       redacted: hideSensitive,
     });
     if (outcome.status === 'too-large') {
-      this.snackBar.open(
-        'Too large for a link. Download the files and send those instead.',
-        'Dismiss',
-        { duration: 6000 },
-      );
+      const hasLeft = !!left.trim();
+      const both = hasLeft && !!right.trim();
+      const name = both ? 'json-viewer-documents.json' : hasLeft ? leftName : rightName;
+      const message = hideSensitive
+        ? 'Too large for a link. Download a copy with sensitive values hidden.'
+        : 'Too large for a link. Download the JSON to share it as a file.';
+      this.snackBar
+        .open(message, 'Download', { duration: 10000 })
+        .onAction()
+        .subscribe(() =>
+          this.downloadText(
+            both ? JSON.stringify({ left, right }, null, 2) : hasLeft ? left : right,
+            name,
+          ),
+        );
       return;
     }
     if (outcome.status === 'denied') {
@@ -1417,7 +1490,10 @@ export class App implements OnDestroy {
         add(
           'Convert',
           'Copy as JSON Lines',
-          () => this.copyConverted(p, 'JSON Lines', async (v) => toJsonLines(v)),
+          () =>
+            this.copyConverted(p, 'JSON Lines', async (v) =>
+              (await import('./utils/json-repair')).toJsonLines(v),
+            ),
           true,
         );
       add(
@@ -1523,13 +1599,15 @@ export class App implements OnDestroy {
     }
     if (this.showFilesPanel && this.isNarrow) {
       this.closeFilesPanel();
+      return;
     }
+    this.hideResults();
   }
 
-  /** Re-evaluates `isNarrow` (and the drawer backdrop) when the window resizes. */
+  /** Re-evaluates the drawer layouts when the window resizes. */
   @HostListener('window:resize')
   onWindowResize(): void {
-    // Intentionally empty: the listener only triggers a change-detection pass.
+    if (!this.isResultsNarrow) this.resultsOpen = false;
   }
 
   get isNarrow(): boolean {

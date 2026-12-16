@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { leftPanel, openShared, rightPanel } from './helpers';
+import { leftPanel, openShared, rightPanel, snackAction } from './helpers';
 
 /** About 5 MB: 25,000 records, so the tree has to stay virtual and search has to be quick. */
 function largeDocument(): string {
@@ -75,4 +75,23 @@ test('opens a large shared document in the tree', async ({ page }) => {
   await expect(left.locator('.monaco-editor')).toHaveCount(0);
   // The small document still opens in the editor.
   await expect(rightPanel(page).locator('.monaco-editor')).toBeVisible();
+});
+
+test('offers a local download when a compact link would expand beyond the share limit', async ({
+  page,
+}) => {
+  const text = JSON.stringify({ value: 'a'.repeat(10 * 1024 * 1024) });
+  await page.goto('/');
+  await page.locator('input[type=file]').setInputFiles({
+    name: 'oversized.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(text),
+  });
+  await expect(leftPanel(page).locator('.status-badge.valid')).toBeVisible();
+  await page.getByRole('button', { name: 'Share', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Copy share link', exact: true }).click();
+  await expect(page.getByText('Too large for a link.', { exact: false })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await snackAction(page, 'Download').click();
+  expect((await download).suggestedFilename()).toBe('oversized.json');
 });

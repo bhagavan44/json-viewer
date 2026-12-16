@@ -3,6 +3,7 @@ import {
   SHARE_HASH_PREFIX,
   SHARE_MAX_CHARS,
   SHARE_WARN_CHARS,
+  ShareLinkSizeError,
   SharedState,
   decodeShare,
   encodeShare,
@@ -29,12 +30,12 @@ export class ShareService implements OnDestroy {
   async copyLink(state: SharedState): Promise<ShareOutcome> {
     try {
       const payload = await encodeShare(state);
-      if (payload.length > SHARE_MAX_CHARS) return { status: 'too-large' };
       const url = `${location.origin}${location.pathname}${SHARE_HASH_PREFIX}${payload}`;
+      if (url.length > SHARE_MAX_CHARS) return { status: 'too-large' };
       await navigator.clipboard.writeText(url);
-      return { status: 'copied', long: payload.length > SHARE_WARN_CHARS };
-    } catch {
-      return { status: 'denied' };
+      return { status: 'copied', long: url.length > SHARE_WARN_CHARS };
+    } catch (error) {
+      return { status: error instanceof ShareLinkSizeError ? 'too-large' : 'denied' };
     }
   }
 

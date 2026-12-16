@@ -7,6 +7,7 @@ import { CompareMode } from './json-text-diff';
  */
 /** A failure with a message that is fine to show to the person who opened the link. */
 export class ShareLinkError extends Error {}
+export class ShareLinkSizeError extends ShareLinkError {}
 
 export interface SharedState {
   left: string;
@@ -93,6 +94,8 @@ export async function encodeShare(
       ...(state.redacted && { x: 1 }),
     }),
   );
+  if (bytes.length > MAX_DECODED_BYTES)
+    throw new ShareLinkSizeError('Documents are too large for a link');
   if (!compress) return 'r.' + toBase64Url(bytes);
   return 'z.' + toBase64Url(await pipeThrough(bytes, new CompressionStream('deflate-raw')));
 }

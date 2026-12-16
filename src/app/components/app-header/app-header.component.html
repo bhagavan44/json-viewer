@@ -60,14 +60,13 @@
       (click)="toggleFiles.emit()"
       matTooltip="Show or hide saved files"
       [class.active-btn]="filesOpen"
+      [attr.aria-expanded]="filesOpen"
+      aria-label="Files"
     >
-      <mat-icon
-        [matBadge]="fileCount"
-        [matBadgeHidden]="fileCount === 0"
-        matBadgeSize="small"
-        matBadgeColor="accent"
-        >folder_open</mat-icon
-      >
+      <span class="files-icon">
+        <mat-icon>folder_open</mat-icon>
+        <span class="files-count" *ngIf="fileCount" aria-hidden="true">{{ fileCount }}</span>
+      </span>
       <span class="btn-label">Files</span>
     </button>
     <button

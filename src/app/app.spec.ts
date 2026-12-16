@@ -302,7 +302,7 @@ describe('App', () => {
     it('offers to unescape JSON pasted without its outer quotes, with undo', async () => {
       const app = await create();
       app.onTextChange(JSON.stringify('{"a":1}').slice(1, -1), app.left);
-      expect(app.textFix(app.left)?.button).toBe('Unescape');
+      await vi.waitFor(() => expect(app.textFix(app.left)?.button).toBe('Unescape'));
       app.openPalette();
       app.paletteCommands.find((c) => c.label.startsWith('Unescape JSON'))!.run();
       expect(app.left.parsedJson).toEqual({ a: 1 });
@@ -315,7 +315,7 @@ describe('App', () => {
       const app = await create();
       const text = "{name: 'Priya', tags: ['a',], // note\n}";
       app.onTextChange(text, app.left);
-      expect(app.textFix(app.left)?.button).toBe('Repair');
+      await vi.waitFor(() => expect(app.textFix(app.left)?.button).toBe('Repair'));
       app.applyFix(app.left);
       expect(app.left.parsedJson).toEqual({ name: 'Priya', tags: ['a'] });
     });
@@ -324,6 +324,11 @@ describe('App', () => {
       const app = await create();
       app.onTextChange('{"a":1}\n{"a":2}\n', app.left);
       app.openPalette();
+      await vi.waitFor(() =>
+        expect(app.paletteCommands.some((c) => c.label === 'Convert JSON Lines to an array')).toBe(
+          true,
+        ),
+      );
       app.paletteCommands.find((c) => c.label === 'Convert JSON Lines to an array')!.run();
       expect(app.left.parsedJson).toEqual([{ a: 1 }, { a: 2 }]);
     });
