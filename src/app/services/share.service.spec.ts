@@ -1,4 +1,9 @@
-import { SHARE_MAX_CHARS, ShareLinkError, SharedState } from '../utils/share-link';
+import {
+  MAX_DECODED_BYTES,
+  SHARE_MAX_CHARS,
+  ShareLinkError,
+  SharedState,
+} from '../utils/share-link';
 import { ShareService } from './share.service';
 
 const STATE: SharedState = {
@@ -71,6 +76,12 @@ describe('ShareService', () => {
   it('reports a clipboard that refuses the link', async () => {
     useClipboard(() => Promise.reject(new Error('denied')));
     expect(await service.copyLink(STATE)).toEqual({ status: 'denied' });
+  });
+
+  it('reports a compressible document that exceeds the decode limit as too large', async () => {
+    const outcome = await service.copyLink({ ...STATE, left: 'a'.repeat(MAX_DECODED_BYTES) });
+    expect(outcome).toEqual({ status: 'too-large' });
+    expect(copied).toEqual([]);
   });
 
   it('recognises only share links, and rejects a broken one with a plain message', async () => {

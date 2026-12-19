@@ -56,3 +56,24 @@ test('validates the right pane against a schema in the left pane', async ({ page
   await expect(panel(page).locator('.change-item .change-path')).toHaveText(['$']);
   await expect(panel(page).locator('.change-item')).toContainText('id');
 });
+
+test('opens schema results in a narrow layout and jumps to a problem', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openShared(page, '{"id":"7","email":"ada@example.com"}', schema);
+  const left = leftPanel(page);
+  await left.getByRole('button', { name: 'Tree view' }).click();
+  await left.getByRole('button', { name: 'Validate against schema' }).click();
+  const show = page.getByRole('button', { name: 'Schema results (1)' });
+  await show.click();
+  await expect(panel(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toHaveCount(0);
+  await expect(show).toBeFocused();
+  await show.click();
+  await panel(page)
+    .getByRole('button', { name: /\$\.id/ })
+    .click();
+  await expect(panel(page)).toHaveCount(0);
+  await expect(left.locator('.node-row.selected')).toHaveAttribute('data-path', '$.id');
+  await expect(show).toBeFocused();
+});

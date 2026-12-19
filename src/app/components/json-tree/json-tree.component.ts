@@ -147,7 +147,7 @@ const LARGE_TREE_NODES = 20_000;
   styleUrl: './json-tree.component.scss',
 })
 export class JsonTreeComponent implements OnChanges, OnDestroy {
-  @Input() data: any = null;
+  @Input() data: any;
   @Input() error: string | null = null;
   @Input() isEmpty = false;
   @Input() expandAllTrigger = 0;
@@ -653,7 +653,7 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
 
   // ── Tree construction ─────────────────────────────────────────────────────
   private buildTree(): void {
-    if (this.data === null || this.data === undefined) {
+    if (this.data === undefined) {
       this.rootNodes = [];
       this.rows = [];
       this.matchPaths = [];

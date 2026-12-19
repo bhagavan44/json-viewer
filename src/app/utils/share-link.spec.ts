@@ -1,4 +1,11 @@
-import { decodeShare, encodeShare, ShareLinkError, SharedState } from './share-link';
+import {
+  decodeShare,
+  encodeShare,
+  MAX_DECODED_BYTES,
+  ShareLinkError,
+  ShareLinkSizeError,
+  SharedState,
+} from './share-link';
 
 const STATE: SharedState = {
   left: '{\n  "name": "Priya",\n  "emoji": "🙂",\n  "big": 1234567890123456789\n}',
@@ -63,21 +70,29 @@ describe('share links', () => {
     );
   });
 
-  it('refuses a small link that inflates past the size limit (decompression bomb)', async () => {
+  it('refuses to encode a share whose UTF-8 payload exceeds the decode limit', async () => {
+    const large = { ...STATE, left: 'é'.repeat(MAX_DECODED_BYTES / 2), right: '' };
+    await expect(encodeShare(large)).rejects.toBeInstanceOf(ShareLinkSizeError);
+  });
+
+  it('refuses a small link that inflates past the size limit', async () => {
     if (typeof CompressionStream === 'undefined' || typeof DecompressionStream === 'undefined')
       return;
-    const bomb = await encodeShare(
-      {
-        left: 'a'.repeat(11 * 1024 * 1024),
-        right: '',
-        view: 'edit',
-        compareMode: 'structural',
-        normalize: false,
+    const source = new TextEncoder().encode('a'.repeat(MAX_DECODED_BYTES + 1));
+    const stream = new ReadableStream({
+      start(controller) {
+        controller.enqueue(source);
+        controller.close();
       },
-      true,
-    );
-    expect(bomb.length).toBeLessThan(40_000); // tiny on the wire
-    await expect(decodeShare(bomb)).rejects.toThrow(/more than the allowed size/);
+    }).pipeThrough(new CompressionStream('deflate-raw'));
+    const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    const payload =
+      'z.' +
+      btoa(String.fromCharCode(...bytes))
+        .replace(/\+/g, '-')
+        .replace(/\//g, '_');
+    expect(payload.length).toBeLessThan(40_000);
+    await expect(decodeShare(payload)).rejects.toThrow(/more than the allowed size/);
   });
 
   it('turns browser-internal decoding errors into a plain message', async () => {

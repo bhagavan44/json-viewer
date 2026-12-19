@@ -21,7 +21,7 @@ const PAGE = 200;
   styleUrl: './json-table.component.scss',
 })
 export class JsonTableComponent implements OnChanges {
-  @Input() data: any = null;
+  @Input() data: unknown;
   @Input() error: string | null = null;
   @Input() isEmpty = false;
   /** Used to name the downloaded CSV file. */
@@ -49,7 +49,7 @@ export class JsonTableComponent implements OnChanges {
 
   get state(): 'empty' | 'error' | 'none' | 'table' {
     if (this.error && !this.isEmpty) return 'error';
-    if (this.isEmpty || this.data === null) return 'empty';
+    if (this.isEmpty || this.data === undefined) return 'empty';
     return this.table ? 'table' : 'none';
   }
 

@@ -146,6 +146,27 @@
       display: inline;
     }
 
+    .files-icon {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .files-count {
+      position: absolute;
+      top: -6px;
+      left: 10px;
+      display: grid;
+      place-items: center;
+      min-width: 13px;
+      height: 13px;
+      padding-inline: 2px;
+      border-radius: 10px;
+      background: var(--accent);
+      color: var(--header-bg);
+      font-size: 9px;
+      font-weight: 600;
+    }
+
     @media (max-width: 768px) {
       .btn-label {
         display: none;
