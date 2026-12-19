@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.8.2](https://github.com/bhagavan44/json-viewer/compare/v0.8.1...v0.8.2) (2026-12-19)
+
+
+### Chores
+
+* **deps-dev:** bump @playwright/test from 1.65.1 to 1.66.0 ([#125](https://github.com/bhagavan44/json-viewer/issues/125)) ([915a5e2](https://github.com/bhagavan44/json-viewer/commit/915a5e2563f77f42e2aac6bed7547431441100e9))
+* **deps-dev:** bump @types/node from 26.6.11 to 26.6.12 ([#126](https://github.com/bhagavan44/json-viewer/issues/126)) ([cdbbc3d](https://github.com/bhagavan44/json-viewer/commit/cdbbc3d045894462c2a36a373a723db134beed6f))
+* **deps-dev:** bump css-what from 8.0.0 to 8.1.0 ([#116](https://github.com/bhagavan44/json-viewer/issues/116)) ([e75e5d4](https://github.com/bhagavan44/json-viewer/commit/e75e5d4653c558f01fd52791372da8164945409b))
+* **deps-dev:** bump eslint from 10.16.0 to 10.17.0 ([#128](https://github.com/bhagavan44/json-viewer/issues/128)) ([1be34a9](https://github.com/bhagavan44/json-viewer/commit/1be34a963f5f7b37034ed4facf4c63cd4157a481))
+* **deps-dev:** bump minimatch from 11.0.10 to 11.0.12 ([#117](https://github.com/bhagavan44/json-viewer/issues/117)) ([6fd7620](https://github.com/bhagavan44/json-viewer/commit/6fd7620b4307cf590d611d13f7489953b7d4b385))
+* **deps-dev:** bump prettier from 3.10.1 to 3.10.2 ([#122](https://github.com/bhagavan44/json-viewer/issues/122)) ([963424a](https://github.com/bhagavan44/json-viewer/commit/963424a2bde37e6fdcefbf3f3cc3e83679b6eceb))
+* **deps-dev:** bump stylelint from 18.1.0 to 18.2.0 ([#120](https://github.com/bhagavan44/json-viewer/issues/120)) ([396476e](https://github.com/bhagavan44/json-viewer/commit/396476e63434c0ef154da201530841edf29f6cd8))
+* **deps-dev:** bump the testing group across 1 directory with 2 updates ([#127](https://github.com/bhagavan44/json-viewer/issues/127)) ([7d338ab](https://github.com/bhagavan44/json-viewer/commit/7d338abb7d92dcc940a4f345309d0a59382ba183))
+* **deps-dev:** bump typescript-eslint from 8.74.0 to 8.75.0 ([#121](https://github.com/bhagavan44/json-viewer/issues/121)) ([445385c](https://github.com/bhagavan44/json-viewer/commit/445385c28e1981aef142ecb78c0fbcd833f3e766))
+* **deps:** bump the angular group across 1 directory with 14 updates ([#114](https://github.com/bhagavan44/json-viewer/issues/114)) ([102325d](https://github.com/bhagavan44/json-viewer/commit/102325d8bd3fad83609ac88890ac13f18252bacc))
+* schedule weekly Dependabot checks for Sunday at 2 PM IST ([#124](https://github.com/bhagavan44/json-viewer/issues/124)) ([dc4ecf7](https://github.com/bhagavan44/json-viewer/commit/dc4ecf7c3fe5b872b8d807f27451a88ca05cd63c))
+* unhide chore section in release-please config ([#129](https://github.com/bhagavan44/json-viewer/issues/129)) ([6f137ec](https://github.com/bhagavan44/json-viewer/commit/6f137eca25dd8bc3611b017c6be303ee49bd6335))
+
 ## [0.8.1](https://github.com/bhagavan44/json-viewer/compare/v0.8.0...v0.8.1) (2026-12-11)
 
 
