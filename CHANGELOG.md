@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.3](https://github.com/bhagavan44/json-viewer/compare/v0.8.2...v0.8.3) (2026-12-21)
+
+
+### Chores
+
+* **deps-dev:** bump prettier from 3.10.2 to 3.10.3 ([#133](https://github.com/bhagavan44/json-viewer/issues/133)) ([2a205ad](https://github.com/bhagavan44/json-viewer/commit/2a205ad160c46c116632314f7a1183e68b6ef2e0))
+* **deps:** bump the angular group with 5 updates ([#131](https://github.com/bhagavan44/json-viewer/issues/131)) ([bc12ae4](https://github.com/bhagavan44/json-viewer/commit/bc12ae4341bac39c8adabd58b44061ab647a2c15))
+
 ## [0.8.2](https://github.com/bhagavan44/json-viewer/compare/v0.8.1...v0.8.2) (2026-12-19)
 
 
