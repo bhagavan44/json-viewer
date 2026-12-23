@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.4](https://github.com/bhagavan44/json-viewer/compare/v0.8.3...v0.8.4) (2026-12-23)
+
+
+### Chores
+
+* **deps-dev:** bump jsdom from 31.2.0 to 31.3.0 in the testing group ([#132](https://github.com/bhagavan44/json-viewer/issues/132)) ([28581e2](https://github.com/bhagavan44/json-viewer/commit/28581e2cd7d13544f552e3cc368cea34d2661c69))
+
 ## [0.8.3](https://github.com/bhagavan44/json-viewer/compare/v0.8.2...v0.8.3) (2026-12-21)
 
 
