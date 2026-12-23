@@ -49,6 +49,9 @@ export type { PanelMode } from './utils/session';
 export type { ValidationView } from './services/compare.service';
 export { WORKER_MIN_CHARS } from './services/compare.service';
 
+/** What a document from a share link is called, in its pane and under Recent. */
+const sharedName = (side: 'left' | 'right') => `Shared link (${side})`;
+
 /** The path of the container holding `path` (`$` for top-level members). */
 function parentPath(path: string): string {
   const steps = pathSegments(path);
@@ -1353,13 +1356,13 @@ export class App implements OnDestroy {
     try {
       const shared = await this.share.read(hash);
       const asTree: string[] = [];
-      for (const [panel, text] of [
-        [this.left, shared.left],
-        [this.right, shared.right],
+      for (const [panel, side] of [
+        [this.left, 'left'],
+        [this.right, 'right'],
       ] as const) {
         panel.currentFileId = null;
-        panel.sourceName = null;
-        if (this.openText(panel, text)) asTree.push(panel === this.left ? 'left' : 'right');
+        panel.sourceName = shared[side].trim() ? sharedName(side) : null;
+        if (this.openText(panel, shared[side])) asTree.push(side);
       }
       this.viewMode = shared.view;
       this.compareMode = shared.compareMode;
@@ -1400,8 +1403,8 @@ export class App implements OnDestroy {
 
   /** Adds the documents of a share link to the recent list, one after the other. */
   private async recordShared(left: string, right: string): Promise<void> {
-    await this.files.record('Shared link (left)', left);
-    await this.files.record('Shared link (right)', right);
+    await this.files.record(sharedName('left'), left);
+    await this.files.record(sharedName('right'), right);
     this.cdr.markForCheck();
   }
 

@@ -43,6 +43,17 @@ describe('JsonTableComponent', () => {
     expect(cells).toEqual(['0', '3', 'Sam', 'Austin']);
   });
 
+  it('right-aligns the numeric columns, in the header and the rows', () => {
+    const { fixture } = create();
+    const aligned = (selector: string) =>
+      Array.from(fixture.nativeElement.querySelectorAll(selector)).map((el: any) =>
+        el.classList.contains('num'),
+      );
+    // #, id, name, city
+    expect(aligned('thead th')).toEqual([false, true, false, false]);
+    expect(aligned('tbody tr:first-child td')).toEqual([false, true, false, false]);
+  });
+
   it('sorts ascending, descending, then back to the original order', () => {
     const { table } = create();
     table.sortBy('name');

@@ -48,7 +48,7 @@ test('deletes a file and undoes it', async ({ page }) => {
 
   await fileAction(page, 'order.json', 'Delete file');
   await expect(sidebar(page).locator('.file-item')).toHaveCount(0);
-  await expect(paneName(leftPanel(page))).toHaveText('Untitled');
+  await expect(paneName(leftPanel(page))).toHaveText('Shared link (left)');
 
   await snackAction(page, 'Undo').click();
   await expect(fileItem(page, 'order.json')).toBeVisible();

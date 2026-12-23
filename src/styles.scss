@@ -109,6 +109,13 @@ body {
   box-sizing: border-box;
 }
 
+// Form controls don't inherit the font by default, and would fall back to the system's.
+button,
+input,
+select {
+  font-family: inherit;
+}
+
 // Scrollbar styling
 ::-webkit-scrollbar {
   width: 8px;

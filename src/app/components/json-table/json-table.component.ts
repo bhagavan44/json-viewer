@@ -6,6 +6,7 @@ import {
   cellValue,
   compareCells,
   findTables,
+  isNumericColumn,
   tableColumns,
   toCsv,
 } from '../../utils/json-table';
@@ -30,6 +31,8 @@ export class JsonTableComponent implements OnChanges {
   tables: JsonTable[] = [];
   table: JsonTable | null = null;
   columns: string[] = [];
+  /** Columns that are right-aligned, so the sizes of their numbers compare at a glance. */
+  numericColumns = new Set<string>();
   /** Original row indexes, after filtering and sorting. */
   view: number[] = [];
   limit = PAGE;
@@ -61,6 +64,9 @@ export class JsonTableComponent implements OnChanges {
   private select(table: JsonTable | null, reset: boolean): void {
     this.table = table;
     this.columns = table ? tableColumns(table) : [];
+    this.numericColumns = new Set(
+      table ? this.columns.filter((c) => isNumericColumn(table, c)) : [],
+    );
     if (reset || (this.sortColumn !== null && !this.columns.includes(this.sortColumn))) {
       this.sortColumn = null;
       this.sortDir = 1;
