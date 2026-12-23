@@ -8,6 +8,8 @@ export type CompareMode = 'structural' | 'text';
 export interface TextDiffStats {
   added: number;
   removed: number;
+  /** Runs of changed lines, which is what "next difference" steps through. */
+  blocks: number;
 }
 
 /**
@@ -40,5 +42,5 @@ export function countLineChanges(changes: readonly LineChange[]): TextDiffStats 
     if (c.modifiedEndLineNumber > 0)
       added += c.modifiedEndLineNumber - c.modifiedStartLineNumber + 1;
   }
-  return { added, removed };
+  return { added, removed, blocks: changes.length };
 }

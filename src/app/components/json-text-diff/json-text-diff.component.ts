@@ -38,6 +38,8 @@ export class JsonTextDiffComponent implements OnInit, OnChanges, OnDestroy {
   private diffEditor: any = null;
   private models: { original: any; modified: any } | null = null;
   private destroyed = false;
+  /** The change block last stepped to; -1 before the first step and after each new diff. */
+  private position = -1;
 
   ngOnInit(): void {
     loadMonaco()
@@ -59,6 +61,19 @@ export class JsonTextDiffComponent implements OnInit, OnChanges, OnDestroy {
     this.diffEditor?.dispose();
     this.models?.original.dispose();
     this.models?.modified.dispose();
+  }
+
+  /** Goes to the next or previous block of changed lines; returns its index, or -1. */
+  step(direction: 1 | -1): number {
+    const changes = this.diffEditor?.getLineChanges();
+    if (!changes?.length) return -1;
+    const from = this.position < 0 && direction < 0 ? 0 : this.position;
+    this.position = (from + direction + changes.length) % changes.length;
+    const editor = this.diffEditor.getModifiedEditor();
+    const line = Math.max(1, changes[this.position].modifiedStartLineNumber);
+    editor.setPosition({ lineNumber: line, column: 1 });
+    editor.revealLineInCenter(line);
+    return this.position;
   }
 
   private setText(model: any, text: string): void {
@@ -92,6 +107,7 @@ export class JsonTextDiffComponent implements OnInit, OnChanges, OnDestroy {
     this.diffEditor.setModel(this.models);
     this.diffEditor.onDidUpdateDiff(() => {
       const changes = this.diffEditor?.getLineChanges();
+      this.position = -1;
       this.stats.emit(changes ? countLineChanges(changes) : null);
     });
   }

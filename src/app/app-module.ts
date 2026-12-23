@@ -27,6 +27,7 @@ import { AppHeaderComponent } from './components/app-header/app-header.component
 import { CompareBarComponent } from './components/compare-bar/compare-bar.component';
 import { JsonTextDiffComponent } from './components/json-text-diff/json-text-diff.component';
 import { PaneHeaderComponent } from './components/pane-header/pane-header.component';
+import { CompareMergedComponent } from './components/compare-merged/compare-merged.component';
 
 @NgModule({
   declarations: [
@@ -42,6 +43,7 @@ import { PaneHeaderComponent } from './components/pane-header/pane-header.compon
     CompareBarComponent,
     JsonTextDiffComponent,
     PaneHeaderComponent,
+    CompareMergedComponent,
   ],
   imports: [
     BrowserModule,

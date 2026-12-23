@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { leftPanel, openShared, readClipboard, rightPanel, storedSession } from './helpers';
+import {
+  leftPanel,
+  openCompareOptions,
+  openShared,
+  readClipboard,
+  rightPanel,
+  storedSession,
+} from './helpers';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
@@ -55,7 +62,8 @@ test('swaps the two sides', async ({ page }) => {
 test('leaves ignored paths out of the comparison', async ({ page }) => {
   await openShared(page, before, after, 'compare');
   const bar = page.locator('.compare-bar');
-  const ignore = bar.getByLabel('Paths to ignore (JSONPath, comma-separated)');
+  const options = await openCompareOptions(page);
+  const ignore = options.getByLabel('Paths to ignore (JSONPath, comma-separated)');
 
   await ignore.fill('$.b, $.e');
   await expect(bar.locator('.stat.chg')).toContainText('~0 changed');
@@ -75,19 +83,21 @@ test('matches array items by key, or by position when turned off', async ({ page
     JSON.stringify({ items: ids.map((id) => ({ id, name: `Item ${id}` })) });
   await openShared(page, items([1, 2, 3]), items([0, 1, 2, 3]), 'compare');
   const bar = page.locator('.compare-bar');
-  await expect(bar.locator('.matched-by')).toContainText('Arrays matched by id');
+  const options = await openCompareOptions(page);
+  await expect(options.locator('.matched-by')).toContainText('Arrays matched by id');
   await expect(bar.locator('.stat.add')).toContainText('+1 added');
   await expect(bar.locator('.stat.chg')).toContainText('~0 changed');
 
-  await bar.getByLabel('Match array items by key').uncheck();
-  await expect(bar.locator('.matched-by')).toHaveCount(0);
+  await options.getByLabel('Match array items by key').uncheck();
+  await expect(options.locator('.matched-by')).toHaveCount(0);
   await expect(bar.locator('.stat.add')).toContainText('+1 added');
   await expect(bar.locator('.stat.chg')).toContainText('~6 changed');
 });
 
 test('copies a JSON Patch from the left document to the right one', async ({ page }) => {
   await openShared(page, before, after, 'compare');
-  await page.locator('.compare-bar').getByRole('button', { name: 'JSON Patch' }).click();
+  const options = await openCompareOptions(page);
+  await options.getByRole('button', { name: 'Copy as JSON Patch' }).click();
   await expect(page.getByText('Copied JSON Patch: 4 operations')).toBeVisible();
 
   const patch = JSON.parse(await readClipboard(page)) as { op: string; path: string }[];
@@ -104,9 +114,10 @@ test('copies a JSON Patch from the left document to the right one', async ({ pag
 
 test('leaves ignored trailing array items out of the copied patch', async ({ page }) => {
   await openShared(page, '[1,2]', '[1]', 'compare');
-  await page.getByLabel('Paths to ignore (JSONPath, comma-separated)').fill('$[1]');
+  const options = await openCompareOptions(page);
+  await options.getByLabel('Paths to ignore (JSONPath, comma-separated)').fill('$[1]');
   await expect(page.locator('.compare-bar .identical')).toBeVisible();
-  await page.getByRole('button', { name: 'JSON Patch' }).click();
+  await options.getByRole('button', { name: 'Copy as JSON Patch' }).click();
   await expect(page.getByText('Copied JSON Patch: 0 operations')).toBeVisible();
   expect(JSON.parse(await readClipboard(page))).toEqual([]);
 });
@@ -116,7 +127,8 @@ test('compares null as a valid document and copies its root replacement', async 
   await expect(leftPanel(page).locator('.status-badge.valid')).toHaveText(/Valid/);
   await expect(leftPanel(page).locator('.node-row[data-path="$"]')).toContainText('null');
   await expect(page.locator('.compare-bar .stat.chg')).toContainText('~1 changed');
-  await page.getByRole('button', { name: 'JSON Patch' }).click();
+  const options = await openCompareOptions(page);
+  await options.getByRole('button', { name: 'Copy as JSON Patch' }).click();
   await expect(page.getByText('Copied JSON Patch: 1 operation')).toBeVisible();
   expect(JSON.parse(await readClipboard(page))).toEqual([{ op: 'replace', path: '', value: {} }]);
 });
@@ -134,7 +146,11 @@ test('makes differences available in a narrow layout and reveals a selected chan
   await differences.getByRole('button', { name: /\$\.b/ }).click();
   await expect(differences).toHaveCount(0);
   await expect(show).toBeFocused();
-  await expect(rightPanel(page).locator('.node-row.selected')).toHaveAttribute('data-path', '$.b');
+  // The old and the new value are outlined in the merged list.
+  const current = page.locator('app-compare-merged app-json-tree-node.current');
+  await expect(current).toHaveCount(2);
+  await expect(current.first()).toContainText('2');
+  await expect(current.last()).toContainText('20');
 });
 
 test('renders only visible differences and can scroll to the final change', async ({ page }) => {

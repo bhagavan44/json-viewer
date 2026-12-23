@@ -87,6 +87,9 @@
         [ignoreError]="ignoreError"
         [(matchArrays)]="matchArrays"
         [(changesOnly)]="changesOnly"
+        [phone]="isPhone"
+        [position]="differencePosition"
+        (step)="stepDifference($event)"
         (copyPatch)="copyPatch()"
         (swap)="swapPanels()"
       >
@@ -100,7 +103,7 @@
         [leftName]="panelFileName(left)"
         [rightName]="panelFileName(right)"
         [theme]="editorTheme"
-        (stats)="textDiffStats = $event"
+        (stats)="onTextStats($event)"
       >
       </app-json-text-diff>
 
@@ -110,6 +113,20 @@
         @let schema = validation;
         @if (isResultsNarrow && (changes || schema)) {
           <div class="results-bar">
+            @if (isMergedCompare) {
+              <div class="merged-sides" role="group" aria-label="Documents shown">
+                @for (s of mergedSides; track s.side) {
+                  <button
+                    type="button"
+                    [class.on]="mergedSide === s.side"
+                    [attr.aria-pressed]="mergedSide === s.side"
+                    (click)="mergedSide = s.side"
+                  >
+                    {{ s.label }}
+                  </button>
+                }
+              </div>
+            }
             <button
               #resultsToggle
               type="button"
@@ -129,7 +146,7 @@
           </div>
         }
         <!-- Phones show one pane at a time -->
-        <div class="pane-switch" role="group" aria-label="Pane shown">
+        <div class="pane-switch" *ngIf="!isMergedCompare" role="group" aria-label="Pane shown">
           <button
             type="button"
             [class.on]="activePanel === left"
@@ -148,53 +165,68 @@
           </button>
         </div>
         <div class="panels-container">
-          <div
-            class="panel left-panel"
-            #leftPanel
-            [class.active]="activePanel === left"
-            (mousedown)="setActive(left)"
-            (dragover)="onDragOver($event, left)"
-            (dragleave)="onDragLeave($event)"
-            (drop)="onDrop($event, left)"
-          >
-            <ng-container
-              *ngTemplateOutlet="panelTpl; context: { panel: left, side: 'left' }"
-            ></ng-container>
-          </div>
-
-          <!-- Resize handle -->
-          <div
-            class="resize-handle"
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize panes"
-            tabindex="0"
-            [attr.aria-valuenow]="splitPercent"
-            aria-valuemin="0"
-            aria-valuemax="100"
-            title="Drag, or use the arrow keys, to resize. Double-click to split evenly."
-            (pointerdown)="onResizeStart($event)"
-            (keydown)="onResizeKey($event)"
-            (dblclick)="resetSplit()"
-          >
-            <div class="resize-dots">
-              <span></span><span></span><span></span> <span></span><span></span><span></span>
+          @if (isMergedCompare) {
+            <app-compare-merged
+              [left]="left.parsedJson"
+              [right]="right.parsedJson"
+              [diff]="changes"
+              [matchArrays]="matchArrays"
+              [changesOnly]="changesOnly"
+              [show]="mergedSide"
+              [current]="differencePosition < 0 ? null : difference"
+              [expandAllTrigger]="left.expandAllTrigger + right.expandAllTrigger"
+              [collapseAllTrigger]="left.collapseAllTrigger + right.collapseAllTrigger"
+            >
+            </app-compare-merged>
+          } @else {
+            <div
+              class="panel left-panel"
+              #leftPanel
+              [class.active]="activePanel === left"
+              (mousedown)="setActive(left)"
+              (dragover)="onDragOver($event, left)"
+              (dragleave)="onDragLeave($event)"
+              (drop)="onDrop($event, left)"
+            >
+              <ng-container
+                *ngTemplateOutlet="panelTpl; context: { panel: left, side: 'left' }"
+              ></ng-container>
             </div>
-          </div>
 
-          <div
-            class="panel right-panel"
-            #rightPanel
-            [class.active]="activePanel === right"
-            (mousedown)="setActive(right)"
-            (dragover)="onDragOver($event, right)"
-            (dragleave)="onDragLeave($event)"
-            (drop)="onDrop($event, right)"
-          >
-            <ng-container
-              *ngTemplateOutlet="panelTpl; context: { panel: right, side: 'right' }"
-            ></ng-container>
-          </div>
+            <!-- Resize handle -->
+            <div
+              class="resize-handle"
+              role="separator"
+              aria-orientation="vertical"
+              aria-label="Resize panes"
+              tabindex="0"
+              [attr.aria-valuenow]="splitPercent"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              title="Drag, or use the arrow keys, to resize. Double-click to split evenly."
+              (pointerdown)="onResizeStart($event)"
+              (keydown)="onResizeKey($event)"
+              (dblclick)="resetSplit()"
+            >
+              <div class="resize-dots">
+                <span></span><span></span><span></span> <span></span><span></span><span></span>
+              </div>
+            </div>
+
+            <div
+              class="panel right-panel"
+              #rightPanel
+              [class.active]="activePanel === right"
+              (mousedown)="setActive(right)"
+              (dragover)="onDragOver($event, right)"
+              (dragleave)="onDragLeave($event)"
+              (drop)="onDrop($event, right)"
+            >
+              <ng-container
+                *ngTemplateOutlet="panelTpl; context: { panel: right, side: 'right' }"
+              ></ng-container>
+            </div>
+          }
 
           <!-- List of differences -->
           @if ((!isResultsNarrow || resultsOpen) && changes; as d) {
@@ -222,6 +254,7 @@
               </div>
               @if (d.changes.length) {
                 <cdk-virtual-scroll-viewport
+                  #differenceList
                   class="difference-list"
                   [itemSize]="differenceRowHeight"
                   [style.--difference-content-height]="
@@ -231,7 +264,9 @@
                   <button
                     type="button"
                     class="change-item"
-                    *cdkVirtualFor="let c of d.changes"
+                    *cdkVirtualFor="let c of d.changes; let i = index"
+                    [class.current]="i === differencePosition"
+                    [attr.aria-current]="i === differencePosition ? 'true' : null"
                     [style.height.px]="differenceRowHeight"
                     (click)="revealChange(c)"
                   >
