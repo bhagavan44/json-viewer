@@ -774,8 +774,7 @@ export class App implements OnDestroy {
   }
 
   toggleTheme(): void {
-    this.isDarkTheme = !this.isDarkTheme;
-    this.editorTheme = this.isDarkTheme ? 'vs-dark' : 'vs';
+    this.applyTheme(!this.isDarkTheme);
     try {
       localStorage.setItem(THEME_KEY, this.isDarkTheme ? 'dark' : 'light');
     } catch {
@@ -783,15 +782,26 @@ export class App implements OnDestroy {
     }
   }
 
+  /** The saved theme, or the system's when none has been chosen. */
   private loadPersistedTheme(): void {
+    let saved: string | null = null;
     try {
-      if (localStorage.getItem(THEME_KEY) === 'light') {
-        this.isDarkTheme = false;
-        this.editorTheme = 'vs';
-      }
+      saved = localStorage.getItem(THEME_KEY);
     } catch {
       /* ignore */
     }
+    const light = saved
+      ? saved === 'light'
+      : !!window.matchMedia?.('(prefers-color-scheme: light)').matches;
+    this.applyTheme(!light);
+  }
+
+  private applyTheme(dark: boolean): void {
+    this.isDarkTheme = dark;
+    this.editorTheme = dark ? 'vs-dark' : 'vs';
+    // Material picks its colours from `color-scheme`. Set it on the root, not .app-container, so
+    // that menus, tooltips and other overlays follow the app's theme too.
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   }
 
   // ── Compare ───────────────────────────────────────────────────────────────
