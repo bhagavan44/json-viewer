@@ -100,6 +100,11 @@
   </ng-template>
 </ng-container>
 
+<!-- In Compare the bar is always there, so that both trees stay the same height -->
+<div class="inspector empty" *ngIf="hasData && !selected && link">
+  Select a value to edit or copy it
+</div>
+
 <div class="inspector" *ngIf="hasData && selected">
   <ng-container *ngIf="!form; else editForm">
     <span class="insp-path" [title]="selected.path">{{ selected.path }}</span>

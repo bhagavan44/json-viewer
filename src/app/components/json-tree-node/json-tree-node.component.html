@@ -1,7 +1,12 @@
+<div *ngIf="row.blank" class="blank-row" aria-hidden="true"></div>
+
 <div
-  *ngIf="closing"
+  *ngIf="!row.blank && closing"
   class="closing-row"
   aria-hidden="true"
+  [class.mark-add]="ctx.tintClosing && node.mark === 'add'"
+  [class.mark-del]="ctx.tintClosing && node.mark === 'del'"
+  [class.mark-chg]="ctx.tintClosing && node.mark === 'chg'"
   [style.padding-left.px]="depth * 20 + 20"
 >
   <span class="bracket">{{ closeBracket }}</span>
@@ -9,7 +14,7 @@
 
 <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- keyboard access is handled by the tree (arrow keys, Enter) -->
 <div
-  *ngIf="!closing"
+  *ngIf="!row.blank && !closing"
   class="node-row"
   [class.leaf]="!isContainer"
   role="treeitem"

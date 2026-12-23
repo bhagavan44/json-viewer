@@ -233,6 +233,24 @@
   align-items: center;
   height: 26px;
   padding-right: 8px;
+  border-radius: 4px;
+
+  &.mark-add {
+    background: var(--diff-add-bg);
+  }
+  &.mark-del {
+    background: var(--diff-del-bg);
+  }
+  &.mark-chg {
+    background: var(--diff-chg-bg);
+  }
+}
+
+// ─── Gap (Compare): nothing on this side, but the other side has a line here ──
+.blank-row {
+  height: 26px;
+  opacity: 0.5;
+  background: repeating-linear-gradient(-45deg, transparent 0 5px, var(--panel-border) 5px 6px);
 }
 
 // ─── Children container ─────────────────────────────────────────────────────

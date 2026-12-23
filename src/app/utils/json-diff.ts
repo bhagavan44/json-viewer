@@ -42,7 +42,7 @@ const PREFERRED_KEYS = ['id', '_id', 'uuid', 'guid', 'key', 'sku', 'code'];
 /** Other keys that look like identifiers: `orderId`, `order_id`, `ID`, `productNumber`... */
 const ID_LIKE = /(^|[_-])id$|[a-z]Id$|ID$|(^|[_-])(no|number|code|key)$|[a-z](No|Number|Code|Key)$/;
 
-function identity(value: unknown): string | null {
+export function identity(value: unknown): string | null {
   if (typeof value === 'string') return 's:' + value;
   if (typeof value === 'number' || value instanceof LosslessNumber) return 'n:' + String(value);
   return null;
