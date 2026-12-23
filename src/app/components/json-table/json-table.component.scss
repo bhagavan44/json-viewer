@@ -143,6 +143,15 @@ td.idx {
   background: var(--panel-header-bg);
 }
 
+td.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+th.num .sort-btn {
+  justify-content: flex-end;
+}
+
 td.missing {
   background: repeating-linear-gradient(
     135deg,

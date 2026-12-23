@@ -63,7 +63,8 @@
       [attr.aria-expanded]="filesOpen"
       aria-label="Files"
     >
-      <span class="files-icon">
+      <!-- matButtonIcon: beside the label like the other buttons' icons, not inside it. -->
+      <span class="files-icon" matButtonIcon>
         <mat-icon>folder_open</mat-icon>
         <span class="files-count" *ngIf="fileCount" aria-hidden="true">{{ fileCount }}</span>
       </span>
@@ -73,6 +74,7 @@
       mat-icon-button
       (click)="toggleTheme.emit()"
       [matTooltip]="dark ? 'Switch to light theme' : 'Switch to dark theme'"
+      [attr.aria-label]="dark ? 'Switch to light theme' : 'Switch to dark theme'"
       class="theme-toggle"
     >
       <mat-icon>{{ dark ? 'light_mode' : 'dark_mode' }}</mat-icon>

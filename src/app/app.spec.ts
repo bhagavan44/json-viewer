@@ -891,6 +891,27 @@ describe('App', () => {
     });
   });
 
+  it('names the panes of a share link as they are listed under Recent', async () => {
+    const app = await create();
+    const hash =
+      SHARE_HASH_PREFIX +
+      (await encodeShare({
+        left: '{"a":1}',
+        right: '',
+        view: 'edit',
+        compareMode: 'structural',
+        normalize: false,
+      }));
+
+    await app.openSharedHash(hash);
+
+    expect(app.panelFileName(app.left)).toBe('Shared link (left)');
+    expect(app.panelFileName(app.right)).toBeNull(); // an empty pane stays untitled
+    await vi.waitFor(() =>
+      expect(app.recentDocs.map((d) => d.name)).toEqual(['Shared link (left)']),
+    );
+  });
+
   it('refuses files that are too large', async () => {
     const app = await create();
     await app.openFiles([fakeFile('huge.json', '{}', 30 * 1024 * 1024)], app.left);

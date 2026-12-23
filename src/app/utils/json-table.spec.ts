@@ -1,5 +1,13 @@
 import { parseJson } from './json-parse';
-import { cellText, cellValue, compareCells, findTables, tableColumns, toCsv } from './json-table';
+import {
+  cellText,
+  cellValue,
+  compareCells,
+  findTables,
+  isNumericColumn,
+  tableColumns,
+  toCsv,
+} from './json-table';
 
 const ORDERS = {
   count: 2,
@@ -86,5 +94,26 @@ describe('toCsv', () => {
     expect(toCsv(table, table.rows, tableColumns(table))).toBe(
       "f,id,neg\r\n'=SUM(A1),1234567890123456789,-5\r\n",
     );
+  });
+});
+
+describe('isNumericColumn', () => {
+  const [table] = findTables(
+    parseJson(
+      '[{"n":1,"big":12345678901234567890,"gaps":2,"text":"1","mixed":1,"none":null},' +
+        '{"n":2.5,"big":3,"gaps":null,"text":"2","mixed":"a","none":null},{"n":-3}]',
+    ),
+  );
+
+  it('is true for numbers, including lossless ones and ones with nulls or missing keys', () => {
+    expect(['n', 'big', 'gaps'].map((c) => isNumericColumn(table, c))).toEqual([true, true, true]);
+  });
+
+  it('is false for numeric text, mixed values and columns with no number at all', () => {
+    expect(['text', 'mixed', 'none'].map((c) => isNumericColumn(table, c))).toEqual([
+      false,
+      false,
+      false,
+    ]);
   });
 });

@@ -70,6 +70,18 @@ export function cellValue(table: JsonTable, row: unknown, column: string): unkno
   return Object.hasOwn(row as object, column) ? (row as any)[column] : undefined;
 }
 
+/** True when the column holds numbers and nothing else, apart from nulls and missing keys. */
+export function isNumericColumn(table: JsonTable, column: string): boolean {
+  let found = false;
+  for (const row of table.rows) {
+    const value = cellValue(table, row, column);
+    if (value === undefined || value === null) continue;
+    if (jsonTypeOf(value) !== 'number') return false;
+    found = true;
+  }
+  return found;
+}
+
 /** Display text for a cell: strings unquoted, containers summarized, missing keys empty. */
 export function cellText(value: unknown): string {
   if (value === undefined) return '';

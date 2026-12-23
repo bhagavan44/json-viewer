@@ -72,7 +72,12 @@
         <thead>
           <tr>
             <th class="idx" scope="col">#</th>
-            <th *ngFor="let c of columns" scope="col" [attr.aria-sort]="ariaSort(c)">
+            <th
+              *ngFor="let c of columns"
+              scope="col"
+              [class.num]="numericColumns.has(c)"
+              [attr.aria-sort]="ariaSort(c)"
+            >
               <button type="button" class="sort-btn" (click)="sortBy(c)" [title]="'Sort by ' + c">
                 <span>{{ c }}</span>
                 <mat-icon *ngIf="sortColumn === c">{{
@@ -85,7 +90,12 @@
         <tbody>
           <tr *ngFor="let i of view | slice: 0 : limit">
             <td class="idx">{{ i }}</td>
-            <td *ngFor="let c of columns" [class.missing]="isMissing(i, c)" [title]="cell(i, c)">
+            <td
+              *ngFor="let c of columns"
+              [class.num]="numericColumns.has(c)"
+              [class.missing]="isMissing(i, c)"
+              [title]="cell(i, c)"
+            >
               {{ cell(i, c) }}
             </td>
           </tr>

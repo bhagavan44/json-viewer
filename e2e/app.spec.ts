@@ -124,3 +124,46 @@ test('loads every Monaco file the editor asks for while editing', async ({ page 
 
   expect(missing).toEqual([]);
 });
+
+test('names the theme switch, and lines the header buttons up', async ({ page }) => {
+  await page.goto('/');
+  const header = page.locator('app-header');
+  await expect(header.getByRole('button', { name: /Switch to (light|dark) theme/ })).toBeVisible();
+
+  /** The space between a button's icon and label, and the label's vertical centre. */
+  const measure = async (name: string) => {
+    const button = header.getByRole('button', { name });
+    const icon = (await button.locator('mat-icon').boundingBox())!;
+    const label = (await button.locator('.btn-label').boundingBox())!;
+    return { gap: label.x - (icon.x + icon.width), centre: label.y + label.height / 2 };
+  };
+  const share = await measure('Share');
+  const files = await measure('Files');
+  expect(files.gap).toBeCloseTo(share.gap, 0);
+  expect(files.centre).toBeCloseTo(share.centre, 0);
+});
+
+test('uses the app font in buttons and inputs', async ({ page }) => {
+  await openShared(page, '{"a":1}', '{"a":2}', 'compare');
+  for (const control of [
+    page.getByRole('button', { name: 'JSON Patch' }),
+    page.getByRole('button', { name: 'Swap sides' }),
+    leftPanel(page).locator('.tb-input'),
+  ])
+    await expect(control).toHaveCSS('font-family', /^Inter/);
+});
+
+test('names shared panes, counts one line and right-aligns numbers in the table', async ({
+  page,
+}) => {
+  await openShared(page, '[{"sku":"A1","qty":2}]', '{}');
+  const left = leftPanel(page);
+  await expect(left.locator('.panel-name')).toHaveText('Shared link (left)');
+  await expect(rightPanel(page).locator('.panel-name')).toHaveText('Shared link (right)');
+  await expect(left.locator('.footer-right')).toContainText('1 line');
+  await expect(left.locator('.footer-right')).not.toContainText('1 lines');
+
+  await left.getByRole('button', { name: 'Table view' }).click();
+  await expect(left.getByRole('cell', { name: '2', exact: true })).toHaveCSS('text-align', 'right');
+  await expect(left.getByRole('cell', { name: 'A1' })).toHaveCSS('text-align', 'left');
+});
