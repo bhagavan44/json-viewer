@@ -612,6 +612,12 @@
   .difference-list {
     flex: 1;
     min-height: 0;
+
+    // CDK's own element (hence ::ng-deep) otherwise grows to the longest row, so nothing is cut
+    // with an ellipsis.
+    ::ng-deep .cdk-virtual-scroll-content-wrapper {
+      max-width: 100%;
+    }
   }
 
   .change-path,

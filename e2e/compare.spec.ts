@@ -199,3 +199,17 @@ test('remembers the text view after a reload', async ({ page }) => {
     'true',
   );
 });
+
+test('cuts a long value in the differences list with an ellipsis', async ({ page }) => {
+  const long = 'x'.repeat(200);
+  await openShared(page, `{"a":"${long}"}`, `{"a":"${long}y"}`, 'compare');
+  const list = page.locator('.difference-list');
+  const value = list.locator('.change-values');
+  await expect(value).toHaveCSS('text-overflow', 'ellipsis');
+
+  const listBox = (await list.boundingBox())!;
+  const valueBox = (await value.boundingBox())!;
+  expect(valueBox.x + valueBox.width).toBeLessThanOrEqual(listBox.x + listBox.width);
+  // Narrower than its text, so the ellipsis is drawn.
+  expect(await value.evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+});
