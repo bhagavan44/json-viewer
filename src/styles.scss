@@ -78,8 +78,8 @@ html {
   );
 }
 
-// App-wide tokens, the same in both themes. Theme-specific colours live on `.app-container`
-// (app.scss). Defined on :root so Material overlays (menus, tooltips) can use them too.
+// App-wide tokens, the same in both themes. Theme-specific colours are on `.app-container`,
+// below. Defined on :root so Material overlays (menus, tooltips) can use them too.
 :root {
   // Until the app starts and sets its own theme on the root element, follow the system.
   color-scheme: light dark;
@@ -88,12 +88,76 @@ html {
   --accent-rgb: 74, 158, 255; // for tints: rgba(var(--accent-rgb), 0.15)
   --accent-hover: #3a8eef;
   // Status colours: parse errors, "Valid", the current breadcrumb step. Unlike the diff colours
-  // on .app-container, these stay the same in both themes.
+  // on .app-container, these stay the same in both themes. For text, see --error-text below.
   --color-error: #f14e53;
   --color-success: #4caf7d;
   --color-warning: #e6aa3c;
   --font-sans: #{$font-family}, 'Segoe UI', sans-serif;
   --font-mono: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+}
+
+// The theme colours. Global rather than in app.scss, which has a size budget to stay within.
+.app-container {
+  --app-bg: #f5f5f5;
+  --panel-bg: #ffffff;
+  --panel-header-bg: #f0f0f0;
+  --panel-border: #e0e0e0;
+  --header-bg: #1e2430;
+  --header-color: #ffffff;
+  --status-bg: #2c313a;
+  --status-color: #b0b8c5;
+  --resize-bg: #d8d8d8;
+  --resize-hover: #3f87d8;
+  --text-primary: #212121;
+  --text-secondary: #666666;
+  // Text colours keep 4.5:1 on the panels and on tinted rows. --accent and --color-error are
+  // too faint for that, so they are for borders, tints and large icons.
+  --accent-text: #1558b0;
+  --error-text: #c62828;
+  // The JSON colours, shared by the tree and the editor.
+  --json-key: #0451a5;
+  --json-string: #a31515;
+  --json-number: #0a6b47;
+  --json-boolean: #0000ff;
+  --json-null: #666666;
+  --json-bracket: #795e26;
+  --json-muted: #555555; // colons, collapsed summaries and toggles
+  --diff-add: #196c44;
+  --diff-del: #c62828;
+  --diff-chg: #855500;
+  --diff-add-bg: rgba(29, 122, 77, 0.16);
+  --diff-del-bg: rgba(200, 40, 40, 0.14);
+  --diff-chg-bg: rgba(190, 130, 20, 0.2);
+
+  &.dark {
+    --app-bg: #1e2430;
+    --panel-bg: #252b38;
+    --panel-header-bg: #1a1f2b;
+    --panel-border: #2f3747;
+    --header-bg: #131823;
+    --header-color: #e0e6f0;
+    --status-bg: #0f1420;
+    --status-color: #8090a8;
+    --resize-bg: #2a3040;
+    --resize-hover: var(--accent);
+    --text-primary: #e0e6f0;
+    --text-secondary: #9aa8bd;
+    --accent-text: #8cc4ff;
+    --error-text: #ff8a8e;
+    --json-key: #9cdcfe;
+    --json-string: #e5a98f;
+    --json-number: #b5cea8;
+    --json-boolean: #86bdf0;
+    --json-null: #b8b8b8;
+    --json-bracket: #ffd700;
+    --json-muted: #b4c0d2;
+    --diff-add: #6fd09e;
+    --diff-del: #ff8a8e;
+    --diff-chg: #f0b950;
+    --diff-add-bg: rgba(76, 175, 125, 0.2);
+    --diff-del-bg: rgba(241, 78, 83, 0.2);
+    --diff-chg-bg: rgba(230, 170, 60, 0.22);
+  }
 }
 
 body {

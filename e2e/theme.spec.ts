@@ -1,32 +1,5 @@
-import { Locator, expect, test } from '@playwright/test';
-import { leftPanel, openShared } from './helpers';
-
-/** Contrast (WCAG) of an element's text or icon colour against the first opaque background behind it. */
-const contrast = (target: Locator): Promise<number> =>
-  target.evaluate((el) => {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 1;
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
-    const rgba = (color: string) => {
-      ctx.clearRect(0, 0, 1, 1);
-      ctx.fillStyle = color;
-      ctx.fillRect(0, 0, 1, 1);
-      return ctx.getImageData(0, 0, 1, 1).data;
-    };
-    const luminance = (data: Uint8ClampedArray) => {
-      const [r, g, b] = [0, 1, 2].map((i) => {
-        const c = data[i] / 255;
-        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    };
-    let behind: Element | null = el;
-    while (behind && rgba(getComputedStyle(behind).backgroundColor)[3] < 255)
-      behind = behind.parentElement;
-    const back = luminance(rgba(getComputedStyle(behind ?? document.body).backgroundColor));
-    const front = luminance(rgba(getComputedStyle(el).color));
-    return (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05);
-  });
+import { expect, test } from '@playwright/test';
+import { contrast, leftPanel, openShared } from './helpers';
 
 for (const system of ['light', 'dark'] as const) {
   const other = system === 'light' ? 'dark' : 'light';

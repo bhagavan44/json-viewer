@@ -1,4 +1,4 @@
-import { Page } from '@playwright/test';
+import { Locator, Page } from '@playwright/test';
 import { deflateRawSync } from 'node:zlib';
 
 /**
@@ -64,3 +64,34 @@ export const snackAction = (page: Page, name: string) =>
  */
 export const readClipboard = async (page: Page): Promise<string> =>
   (await page.evaluate(() => navigator.clipboard.readText())).replace(/\r\n/g, '\n');
+
+/**
+ * Contrast (WCAG) of an element's text or icon colour against what is behind it: the backgrounds
+ * of the element and its ancestors, tints included, painted over each other.
+ */
+export const contrast = (target: Locator): Promise<number> =>
+  target.evaluate((el) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })!;
+    const paint = (color: string) => {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+    };
+    const luminance = () => {
+      const data = ctx.getImageData(0, 0, 1, 1).data;
+      const [r, g, b] = [0, 1, 2].map((i) => {
+        const c = data[i] / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const chain: Element[] = [];
+    for (let e: Element | null = el; e; e = e.parentElement) chain.unshift(e);
+    paint('#fff');
+    for (const e of chain) paint(getComputedStyle(e).backgroundColor);
+    const back = luminance();
+    paint(getComputedStyle(el).color);
+    const front = luminance();
+    return (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05);
+  });

@@ -46,7 +46,7 @@
     flex-shrink: 0;
 
     mat-icon {
-      color: var(--accent);
+      color: var(--accent-text);
       @include icon-size(16px);
     }
 
@@ -62,7 +62,7 @@
       &:hover {
         @include mat.icon-button-overrides(
           (
-            icon-color: var(--accent),
+            icon-color: var(--accent-text),
           )
         );
       }
@@ -102,7 +102,6 @@
 
       &::placeholder {
         color: var(--text-secondary);
-        opacity: 0.6;
       }
     }
 
@@ -143,7 +142,7 @@
     }
 
     &:hover {
-      color: var(--accent);
+      color: var(--accent-text);
       border-color: rgba(var(--accent-rgb), 0.5);
     }
 
@@ -152,7 +151,7 @@
     }
 
     &.delete-btn:hover {
-      color: var(--color-error);
+      color: var(--error-text);
       border-color: var(--color-error);
     }
 
@@ -167,7 +166,7 @@
     padding: 0 6px;
     border-radius: 9px;
     background: rgba(var(--accent-rgb), 0.15);
-    color: var(--accent);
+    color: var(--accent-text);
     letter-spacing: 0;
   }
 
@@ -194,7 +193,6 @@
 
     small {
       font-size: 12px;
-      opacity: 0.8;
     }
   }
 
@@ -224,7 +222,7 @@
 
       .file-icon {
         @include icon-size(15px);
-        color: var(--accent);
+        color: var(--accent-text);
         flex-shrink: 0;
         opacity: 0.8;
       }
@@ -243,7 +241,7 @@
         padding: 0 5px;
         border-radius: 4px;
         background: rgba(var(--accent-rgb), 0.2);
-        color: var(--accent);
+        color: var(--accent-text);
         font-size: 10px;
         font-weight: 700;
         line-height: 16px;
