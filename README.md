@@ -160,6 +160,7 @@ src/app/
     json-redact.ts                 Hiding sensitive values
     monaco-errors.ts               Drops Monaco's own cancellation errors (installed in main.ts)
     monaco-loader.ts               Loads Monaco from /vs/ once, for the editor and the text diff
+    monaco-theme.ts                Editor colours, taken from the theme so they match the tree
     json-text-diff.ts              Normalising for the text diff, and its line counts
     json-repair.ts                 Repairing almost-JSON, JSON Lines, JWT and Base64 decoding
     json-table.ts                  Finding arrays to tabulate, sorting, CSV

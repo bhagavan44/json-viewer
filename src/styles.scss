@@ -114,7 +114,7 @@ html {
   // too faint for that, so they are for borders, tints and large icons.
   --accent-text: #1558b0;
   --error-text: #c62828;
-  // The JSON colours, shared by the tree and the editor.
+  // The JSON colours, shared by the tree and the editor (app/utils/monaco-theme.ts).
   --json-key: #0451a5;
   --json-string: #a31515;
   --json-number: #0a6b47;

@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { EDITOR_FONT_FAMILY, loadMonaco } from '../../utils/monaco-loader';
 import { TextDiffStats, countLineChanges } from '../../utils/json-text-diff';
+import { EditorTheme, applyJsonTheme } from '../../utils/monaco-theme';
 
 /** Compare as text: Monaco's diff editor over the two documents, read-only. */
 @Component({
@@ -29,7 +30,7 @@ export class JsonTextDiffComponent implements OnInit, OnChanges, OnDestroy {
   @Input() modified = '';
   @Input() leftName: string | null = null;
   @Input() rightName: string | null = null;
-  @Input() theme: 'vs-dark' | 'vs' = 'vs-dark';
+  @Input() theme: EditorTheme = 'vs-dark';
   /** Added and removed lines after each diff, or null when Monaco could not work one out. */
   @Output() stats = new EventEmitter<TextDiffStats | null>();
 
@@ -49,7 +50,8 @@ export class JsonTextDiffComponent implements OnInit, OnChanges, OnDestroy {
       if (changes['original']) this.setText(this.models.original, this.original);
       if (changes['modified']) this.setText(this.models.modified, this.modified);
     }
-    if (changes['theme'] && this.monaco) this.monaco.editor.setTheme(this.theme);
+    if (changes['theme'] && this.monaco)
+      applyJsonTheme(this.monaco, this.diffHost.nativeElement, this.theme);
   }
 
   ngOnDestroy(): void {
@@ -72,7 +74,7 @@ export class JsonTextDiffComponent implements OnInit, OnChanges, OnDestroy {
       modified: monaco.editor.createModel(this.modified, 'json'),
     };
     this.diffEditor = monaco.editor.createDiffEditor(this.diffHost.nativeElement, {
-      theme: this.theme,
+      theme: applyJsonTheme(monaco, this.diffHost.nativeElement, this.theme),
       automaticLayout: true,
       readOnly: true,
       originalEditable: false,

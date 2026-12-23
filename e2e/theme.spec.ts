@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { Locator, expect, test } from '@playwright/test';
 import { contrast, leftPanel, openShared } from './helpers';
 
 for (const system of ['light', 'dark'] as const) {
@@ -32,5 +32,46 @@ for (const system of ['light', 'dark'] as const) {
       await page.reload();
       await expect(root).toHaveCSS('color-scheme', other);
     });
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`colours the editor like the tree, also after leaving the ${theme} theme`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await openShared(page, '{"order":"A-1","qty":2,"paid":true,"tags":[[]]}', '{}');
+    const left = leftPanel(page);
+    const colour = (target: Locator) => target.evaluate((el) => getComputedStyle(el).color);
+    const background = (target: Locator) =>
+      target.evaluate((el) => getComputedStyle(el).backgroundColor);
+    /** The colour of the editor's token with exactly this text. */
+    const token = (text: RegExp) =>
+      colour(left.locator('.view-lines span > span').filter({ hasText: text }).first());
+
+    for (const round of ['first', 'switched']) {
+      if (round === 'switched') await page.locator('.theme-toggle').click();
+      await left.getByRole('button', { name: 'Tree view' }).click();
+      const tree = {
+        key: await colour(left.locator('.node-key').filter({ hasText: 'order' })),
+        string: await colour(left.locator('.node-value.type-string')),
+        number: await colour(left.locator('.node-value.type-number')),
+        boolean: await colour(left.locator('.node-value.type-boolean')),
+        bracket: await colour(left.locator('.bracket').first()),
+      };
+      await left.getByRole('button', { name: 'Editor view' }).click();
+      await expect
+        .poll(async () => ({
+          key: await token(/^"order"$/),
+          string: await token(/^"A-1"$/),
+          number: await token(/^2$/),
+          boolean: await token(/^true$/),
+          bracket: await token(/^\{$/),
+        }))
+        .toEqual(tree);
+      expect(await background(left.locator('.monaco-editor-background').first())).toBe(
+        await background(left),
+      );
+    }
   });
 }

@@ -11,6 +11,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import { EDITOR_FONT_FAMILY, loadMonaco } from '../../utils/monaco-loader';
+import { EditorTheme, applyJsonTheme } from '../../utils/monaco-theme';
 
 @Component({
   selector: 'app-json-editor',
@@ -22,7 +23,7 @@ export class JsonEditorComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('editorHost', { static: true }) editorHost!: ElementRef<HTMLElement>;
 
   @Input() code = '';
-  @Input() theme: 'vs-dark' | 'vs' = 'vs-dark';
+  @Input() theme: EditorTheme = 'vs-dark';
   @Output() codeChange = new EventEmitter<string>();
   /** Moves the cursor to a line and column (e.g. a parse error). `n` makes each request unique. */
   @Input() jumpTo: { line: number; column: number; n: number } | null = null;
@@ -71,7 +72,7 @@ export class JsonEditorComponent implements OnInit, OnChanges, OnDestroy {
       this.applySelect();
     }
     if (changes['theme'] && this.editor) {
-      (window as any).monaco?.editor.setTheme(this.theme);
+      applyJsonTheme((window as any).monaco, this.editorHost.nativeElement, this.theme);
     }
   }
 
@@ -115,7 +116,7 @@ export class JsonEditorComponent implements OnInit, OnChanges, OnDestroy {
     this.editor = monaco.editor.create(this.editorHost.nativeElement, {
       value: this.code,
       language: 'json',
-      theme: this.theme,
+      theme: applyJsonTheme(monaco, this.editorHost.nativeElement, this.theme),
       automaticLayout: true,
       minimap: { enabled: false },
       // File drops are handled by the app (they open the file in this pane), not inserted as text.
