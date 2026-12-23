@@ -81,6 +81,9 @@ html {
 // App-wide tokens, the same in both themes. Theme-specific colours live on `.app-container`
 // (app.scss). Defined on :root so Material overlays (menus, tooltips) can use them too.
 :root {
+  // Until the app starts and sets its own theme on the root element, follow the system.
+  color-scheme: light dark;
+
   --accent: #4a9eff;
   --accent-rgb: 74, 158, 255; // for tints: rgba(var(--accent-rgb), 0.15)
   --accent-hover: #3a8eef;
@@ -94,7 +97,6 @@ html {
 }
 
 body {
-  color-scheme: light dark;
   background-color: var(--mat-sys-surface);
   color: var(--mat-sys-on-surface);
   font: var(--mat-sys-body-medium);

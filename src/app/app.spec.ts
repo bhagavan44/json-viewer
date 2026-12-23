@@ -44,6 +44,43 @@ describe('App', () => {
     expect(await create()).toBeTruthy();
   });
 
+  describe('theme', () => {
+    const systemPrefers = (scheme: 'light' | 'dark') =>
+      vi.stubGlobal('matchMedia', (query: string) => ({
+        matches: query === `(prefers-color-scheme: ${scheme})`,
+      }));
+    const rootScheme = () => document.documentElement.style.colorScheme;
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it('starts from the system theme when none has been chosen', async () => {
+      systemPrefers('light');
+      const app = await create();
+      expect(app.isDarkTheme).toBe(false);
+      expect(app.editorTheme).toBe('vs');
+      expect(rootScheme()).toBe('light');
+      expect(localStorage.getItem('json-viewer-theme')).toBeNull();
+    });
+
+    it('keeps the chosen theme over the system one', async () => {
+      systemPrefers('light');
+      localStorage.setItem('json-viewer-theme', 'dark');
+      const app = await create();
+      expect(app.isDarkTheme).toBe(true);
+      expect(rootScheme()).toBe('dark');
+    });
+
+    it('moves the root colour scheme with the theme', async () => {
+      systemPrefers('dark');
+      const app = await create();
+      app.toggleTheme();
+      expect(rootScheme()).toBe('light');
+      expect(localStorage.getItem('json-viewer-theme')).toBe('light');
+      app.toggleTheme();
+      expect(rootScheme()).toBe('dark');
+    });
+  });
+
   it('opens a saved file in the chosen pane only', async () => {
     const app = await create();
     const f = file('1', 'order', '{"a":1}');
