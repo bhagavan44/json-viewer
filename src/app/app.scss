@@ -50,138 +50,6 @@
     }
   }
 
-  .panel-header {
-    @include bar-header;
-    gap: 2px;
-    padding: 0 6px 0 12px;
-    min-height: 38px;
-    flex-shrink: 0;
-
-    mat-icon {
-      @include icon-size(16px);
-      color: var(--accent-text);
-      flex-shrink: 0;
-    }
-
-    > span:not(.flex-spacer) {
-      flex-shrink: 0;
-    }
-
-    .flex-spacer {
-      min-width: 4px;
-    }
-
-    .sm-btn {
-      @include mat.icon-button-overrides(
-        (
-          state-layer-size: 28px,
-          icon-size: 16px,
-        )
-      );
-      @include center-icon;
-      flex-shrink: 0;
-
-      mat-icon {
-        @include icon-size(16px);
-        color: inherit;
-        line-height: 1;
-      }
-
-      &:hover {
-        color: var(--accent-text);
-      }
-
-      &[disabled] {
-        opacity: 0.35;
-        pointer-events: none;
-      }
-    }
-
-    > span.side-tag {
-      font-size: 10.5px;
-      padding: 1px 6px;
-      margin: 0 6px 0 2px;
-      border-radius: 4px;
-      background: rgba(var(--accent-rgb), 0.15);
-      color: var(--accent-text);
-    }
-
-    > span.panel-name {
-      flex-shrink: 1;
-      min-width: 0;
-      max-width: 240px;
-      @include truncate;
-      text-transform: none;
-      letter-spacing: 0;
-      font-size: 13px;
-      color: var(--text-primary);
-
-      &.untitled {
-        color: var(--text-secondary);
-        font-weight: 500;
-        font-style: italic;
-        // italic glyphs overhang their box; keep overflow:hidden from clipping the last letter
-        padding-right: 3px;
-      }
-    }
-
-    .dirty-dot {
-      width: 7px;
-      height: 7px;
-      margin-left: 6px;
-      border-radius: 50%;
-      background: var(--diff-chg);
-      flex-shrink: 0;
-    }
-
-    .mode-seg {
-      display: inline-flex;
-      margin-left: 2px;
-      border: 1px solid var(--panel-border);
-      border-radius: 6px;
-      overflow: hidden;
-      flex-shrink: 0;
-
-      button {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 26px;
-        height: 24px;
-        padding: 0;
-        border: 0;
-        background: none;
-        color: var(--text-secondary);
-        cursor: pointer;
-
-        & + button {
-          border-left: 1px solid var(--panel-border);
-        }
-
-        mat-icon {
-          @include icon-size(16px);
-        }
-
-        &:hover {
-          background: rgba(var(--accent-rgb), 0.12);
-        }
-
-        &.on {
-          background: rgba(var(--accent-rgb), 0.18);
-          color: var(--accent-text);
-        }
-      }
-    }
-
-    .panel-header-divider {
-      width: 1px;
-      height: 18px;
-      background: var(--panel-border);
-      margin: 0 4px;
-      flex-shrink: 0;
-    }
-  }
-
   .panel-body {
     flex: 1;
     overflow: hidden;
@@ -598,11 +466,41 @@
   z-index: 499;
 }
 
-// ─── Phones: stack the panes so each gets the full width ─────────────────────
+// ─── Phones: one pane at a time, picked with the switch above it ─────────────
+.pane-switch {
+  display: none;
+}
 @media (max-width: 760px) {
   .changes-panel.results-drawer {
     width: 100%;
     border-left: 0;
+  }
+
+  .pane-switch {
+    display: flex;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 4px 12px;
+    background: var(--panel-bg);
+    border-bottom: 1px solid var(--panel-border);
+
+    button {
+      flex: 1;
+      min-height: 32px;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      background: none;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+
+      &.on {
+        background: rgba(var(--accent-rgb), 0.18);
+        color: var(--accent-text);
+        font-weight: 600;
+      }
+    }
   }
 
   .panels-container {
@@ -615,24 +513,12 @@
       flex: 1 1 0 !important;
       min-width: 0;
       min-height: 0;
-    }
-
-    .panel.right-panel {
       border-left: 0;
-      border-top: 1px solid var(--panel-border);
     }
 
+    .panel:not(.active),
     .resize-handle {
       display: none;
-    }
-
-    .panel-header {
-      overflow-x: auto;
-      scrollbar-width: none;
-
-      &::-webkit-scrollbar {
-        display: none;
-      }
     }
   }
 }

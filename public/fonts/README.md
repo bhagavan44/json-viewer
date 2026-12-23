@@ -17,6 +17,6 @@ subset to the letters in their names and save as WOFF2.
 account_tree add arrow_downward arrow_upward bolt cancel casino check_circle chevron_right clear
 close code compare_arrows compress content_copy content_paste dark_mode data_object delete_outline
 download drive_file_rename_outline edit error_outline filter_list folder_open format_align_left
-hourglass_empty inbox info insert_drive_file keyboard_arrow_down keyboard_arrow_up light_mode link
+hourglass_empty inbox info insert_drive_file keyboard_arrow_down keyboard_arrow_up light_mode link more_vert
 rule save search sort_by_alpha swap_horiz table_chart unfold_less unfold_more upload_file
 view_column visibility_off

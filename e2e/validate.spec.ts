@@ -12,6 +12,9 @@ const schema = JSON.stringify({
   },
 });
 
+// Wide enough for every pane to show its buttons rather than the "More" menu.
+test.use({ viewport: { width: 1600, height: 900 } });
+
 const panel = (page: Page) => page.getByRole('complementary', { name: 'Schema validation' });
 
 test('lists the problems and reveals one in the tree', async ({ page }) => {
@@ -62,7 +65,8 @@ test('opens schema results in a narrow layout and jumps to a problem', async ({ 
   await openShared(page, '{"id":"7","email":"ada@example.com"}', schema);
   const left = leftPanel(page);
   await left.getByRole('button', { name: 'Tree view' }).click();
-  await left.getByRole('button', { name: 'Validate against schema' }).click();
+  await left.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('menuitem', { name: 'Validate against schema' }).click();
   const show = page.getByRole('button', { name: 'Schema results (1)' });
   await show.click();
   await expect(panel(page)).toBeVisible();

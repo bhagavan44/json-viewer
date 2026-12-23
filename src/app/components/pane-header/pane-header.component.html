@@ -1,0 +1,68 @@
+<mat-icon class="view-icon">{{ icon }}</mat-icon>
+<span class="side-tag">{{ sideLabel }}</span>
+<span class="panel-name" [class.untitled]="!fileName" [title]="fileName || 'Untitled'">{{
+  fileName || 'Untitled'
+}}</span>
+<span class="dirty-dot" *ngIf="dirty" matTooltip="Unsaved changes"></span>
+<span class="flex-spacer"></span>
+
+<div class="pane-actions">
+  @for (group of actions; track $index) {
+    @if (!$first) {
+      <div class="panel-header-divider"></div>
+    }
+    @for (a of group; track a.id) {
+      <button
+        mat-icon-button
+        class="sm-btn"
+        (click)="action.emit(a.id)"
+        [disabled]="a.disabled"
+        [matTooltip]="a.tooltip"
+        [attr.aria-label]="a.label"
+      >
+        <mat-icon>{{ a.icon }}</mat-icon>
+      </button>
+    }
+  }
+</div>
+
+<button
+  mat-icon-button
+  class="sm-btn more-btn"
+  [matMenuTriggerFor]="more"
+  matTooltip="More actions"
+  aria-label="More actions"
+>
+  <mat-icon>more_vert</mat-icon>
+</button>
+<mat-menu #more="matMenu">
+  @for (group of actions; track $index) {
+    @if (!$first) {
+      <div class="menu-divider" role="separator"></div>
+    }
+    @for (a of group; track a.id) {
+      <button mat-menu-item [disabled]="a.disabled" (click)="action.emit(a.id)">
+        <mat-icon>{{ a.icon }}</mat-icon>
+        <span>{{ a.label }}</span>
+      </button>
+    }
+  }
+</mat-menu>
+
+@if (showViews) {
+  <div class="panel-header-divider views-divider"></div>
+  <div class="mode-seg" role="group" aria-label="Pane view">
+    @for (v of views; track v.mode) {
+      <button
+        type="button"
+        [class.on]="view === v.mode"
+        [attr.aria-pressed]="view === v.mode"
+        (click)="viewChange.emit(v.mode)"
+        [matTooltip]="v.tooltip"
+        [attr.aria-label]="v.label"
+      >
+        <mat-icon>{{ v.icon }}</mat-icon>
+      </button>
+    }
+  </div>
+}

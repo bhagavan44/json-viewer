@@ -1,0 +1,214 @@
+@use '@angular/material' as mat;
+@use '../../../styles/mixins' as *;
+
+// Narrowest header (without its padding) that fits each view's buttons beside a readable name.
+$editor-fit: 540px;
+$tree-fit: 440px;
+$table-fit: 375px;
+$compare-fit: 370px; // the tree without the view switch, as in Compare
+
+:host {
+  @include bar-header;
+  container-type: inline-size;
+  gap: 2px;
+  padding: 0 6px 0 12px;
+  min-height: 38px;
+  flex-shrink: 0;
+}
+
+mat-icon {
+  @include icon-size(16px);
+  color: var(--accent-text);
+  flex-shrink: 0;
+}
+
+:host > span:not(.flex-spacer) {
+  flex-shrink: 0;
+}
+
+.flex-spacer {
+  min-width: 4px;
+}
+
+.pane-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.more-btn {
+  // `.sm-btn` sets `display`, so this needs the extra weight.
+  &.sm-btn {
+    display: none;
+  }
+}
+
+.sm-btn {
+  @include mat.icon-button-overrides(
+    (
+      state-layer-size: 28px,
+      icon-size: 16px,
+    )
+  );
+  @include center-icon;
+  flex-shrink: 0;
+
+  mat-icon {
+    color: inherit;
+    line-height: 1;
+  }
+
+  &:hover {
+    color: var(--accent-text);
+  }
+
+  &[disabled] {
+    opacity: 0.35;
+    pointer-events: none;
+  }
+}
+
+.side-tag {
+  font-size: 10.5px;
+  padding: 1px 6px;
+  margin: 0 6px 0 2px;
+  border-radius: 4px;
+  background: rgba(var(--accent-rgb), 0.15);
+  color: var(--accent-text);
+}
+
+:host > span.panel-name {
+  flex-shrink: 1;
+  min-width: 0;
+  max-width: 240px;
+  @include truncate;
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+
+  &.untitled {
+    color: var(--text-secondary);
+    font-weight: 500;
+    font-style: italic;
+    // italic glyphs overhang their box; keep overflow:hidden from clipping the last letter
+    padding-right: 3px;
+  }
+}
+
+.dirty-dot {
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--diff-chg);
+  flex-shrink: 0;
+}
+
+.mode-seg {
+  display: inline-flex;
+  margin-left: 2px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
+
+  button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+
+    & + button {
+      border-left: 1px solid var(--panel-border);
+    }
+
+    &:hover {
+      background: rgba(var(--accent-rgb), 0.12);
+    }
+
+    &.on {
+      background: rgba(var(--accent-rgb), 0.18);
+      color: var(--accent-text);
+    }
+  }
+}
+
+.panel-header-divider {
+  width: 1px;
+  height: 18px;
+  background: var(--panel-border);
+  margin: 0 4px;
+  flex-shrink: 0;
+}
+
+.menu-divider {
+  height: 1px;
+  margin: 4px 0;
+  background: var(--panel-border);
+}
+
+@mixin collapsed {
+  .pane-actions,
+  .views-divider {
+    display: none;
+  }
+
+  .more-btn.sm-btn {
+    display: inline-flex;
+  }
+}
+
+@container (width < #{$editor-fit}) {
+  :host.view-editor {
+    @include collapsed;
+  }
+}
+
+@container (width < #{$tree-fit}) {
+  :host.view-tree.has-views {
+    @include collapsed;
+  }
+}
+
+@container (width < #{$compare-fit}) {
+  :host.view-tree:not(.has-views) {
+    @include collapsed;
+  }
+}
+
+@container (width < #{$table-fit}) {
+  :host.view-table {
+    @include collapsed;
+  }
+}
+
+// Phones: bigger targets for the view switch and the menu.
+@media (max-width: 760px) {
+  .mode-seg button {
+    width: 36px;
+    height: 30px;
+  }
+
+  .more-btn {
+    @include mat.icon-button-overrides(
+      (
+        state-layer-size: 36px,
+      )
+    );
+  }
+}
+
+// A pane dragged to its narrowest: keep the name readable by dropping the decoration.
+@container (width < 260px) {
+  .view-icon,
+  .side-tag {
+    display: none;
+  }
+}
