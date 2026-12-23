@@ -45,7 +45,6 @@
 
     &::placeholder {
       color: var(--text-secondary);
-      opacity: 0.7;
     }
   }
 
@@ -185,11 +184,11 @@ tbody tr:hover td:not(.idx) {
   mat-icon {
     @include icon-size(14px);
     flex-shrink: 0;
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   &:hover {
-    color: var(--accent);
+    color: var(--accent-text);
   }
 }
 
@@ -237,6 +236,6 @@ tbody tr:hover td:not(.idx) {
   }
 
   &.error mat-icon {
-    color: var(--color-error);
+    color: var(--error-text);
   }
 }

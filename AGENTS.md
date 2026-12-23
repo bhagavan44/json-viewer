@@ -49,7 +49,9 @@ budget warning (over 12 kB) is new too, so split the stylesheet into a child com
   newline, no trailing whitespace). CI fails on unformatted code, so run `npm run format` before committing.
 - **Styles:** use the tokens in `src/styles.scss` (`--accent`, `rgba(var(--accent-rgb), …)`,
   `--accent-hover`, `--color-error` / `-success` / `-warning`, `--font-mono`) and the theme
-  colours on `.app-container` in `app.scss`, not raw hex values or `var()` fallbacks. Shared
+  colours on `.app-container` (also in `styles.scss`), not raw hex values or `var()` fallbacks. Text and
+  icons take `--accent-text` and `--error-text`; `--accent` and `--color-error` are too faint for
+  text and are for borders and tints. JSON colours are the `--json-*` tokens. Shared
   mixins (`icon-size()`, `center-icon`, `truncate`, `bar-header`) are in
   `src/styles/_mixins.scss`; `.flex-spacer` is a global utility.
   Customise Material with its `mat.*-overrides()` token mixins, not `!important`. Stylelint

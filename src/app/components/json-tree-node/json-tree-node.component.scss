@@ -45,7 +45,7 @@
   border-radius: 3px;
   flex-shrink: 0;
   cursor: pointer;
-  color: #6b7a8d;
+  color: var(--json-muted);
   transition:
     transform 0.15s ease,
     color 0.15s;
@@ -60,7 +60,7 @@
   }
 
   &:hover {
-    color: var(--accent);
+    color: var(--accent-text);
     background: rgba(var(--accent-rgb), 0.12);
   }
 }
@@ -73,17 +73,17 @@
 
 // ─── Key ────────────────────────────────────────────────────────────────────
 .node-key {
-  color: #9cdcfe; // blue-ish — matches VS Code JSON key colour
+  color: var(--json-key);
   font-weight: 500;
   white-space: nowrap;
 }
 
 .node-colon {
-  color: #8090a8;
+  color: var(--json-muted);
   margin: 0 4px;
 }
 
-// ─── Value colours (like jsoneditoronline.org) ──────────────────────────────
+// ─── Value colours (tokens in styles.scss, shared with the editor) ─────────────
 .node-value {
   // One line per row (required for virtual scrolling); long values are cut with an ellipsis.
   min-width: 0;
@@ -92,29 +92,29 @@
   white-space: nowrap;
 
   &.type-string {
-    color: #ce9178;
-  } // orange-brown (VS Code string)
+    color: var(--json-string);
+  }
   &.type-number {
-    color: #b5cea8;
-  } // light green (VS Code number)
+    color: var(--json-number);
+  }
   &.type-boolean {
-    color: #569cd6;
-  } // blue (VS Code keyword)
+    color: var(--json-boolean);
+  }
   &.type-null {
-    color: #808080;
+    color: var(--json-null);
     font-style: italic;
   }
 }
 
 // ─── Brackets ───────────────────────────────────────────────────────────────
 .bracket {
-  color: #ffd700; // gold brackets
+  color: var(--json-bracket);
   font-weight: 600;
 }
 
 // ─── Collapsed summary ──────────────────────────────────────────────────────
 .collapsed-summary {
-  color: #6b7a8d;
+  color: var(--json-muted);
   font-size: 12px;
   max-width: 300px;
   @include truncate;
@@ -123,7 +123,7 @@
 
 .item-count {
   background: rgba(var(--accent-rgb), 0.15);
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 10px;
   font-weight: 600;
   padding: 1px 5px;
@@ -137,15 +137,15 @@
   flex-shrink: 0;
   margin-left: 6px;
   padding: 0 5px;
-  border: 1px solid rgba(206, 145, 120, 0.5);
+  border: 1px solid color-mix(in sRGB, var(--json-string) 50%, transparent);
   border-radius: 4px;
   background: transparent;
-  color: #ce9178;
+  color: var(--json-string);
   font: 600 9px/14px inherit;
   letter-spacing: 0.04em;
   cursor: pointer;
   &:hover {
-    background: rgba(206, 145, 120, 0.15);
+    background: color-mix(in sRGB, var(--json-string) 15%, transparent);
   }
 }
 
@@ -222,8 +222,8 @@
 
 // Search hits are injected through [innerHTML], so scoped styles need ::ng-deep.
 :host ::ng-deep mark {
-  background: rgba(255, 200, 40, 0.45);
-  color: inherit;
+  background: rgba(255, 200, 40, 0.3);
+  color: var(--text-primary);
   border-radius: 2px;
 }
 
@@ -243,34 +243,6 @@
 
 // ─── Light theme overrides (when .light class on ancestor) ──────────────────
 :host-context(.app-container:not(.dark)) {
-  .node-key {
-    color: #0451a5;
-  }
-  .node-value.type-string {
-    color: #a31515;
-  }
-  .node-value.type-number {
-    color: #098658;
-  }
-  .node-value.type-boolean {
-    color: #0000ff;
-  }
-  .node-value.type-null {
-    color: #777;
-  }
-  .bracket {
-    color: #795e26;
-  }
-  .collapsed-summary {
-    color: #888;
-  }
-  .node-colon {
-    color: #555;
-  }
-  .toggle-btn {
-    color: #555;
-  }
-
   .node-row:hover {
     background: rgba(0, 90, 200, 0.05);
   }

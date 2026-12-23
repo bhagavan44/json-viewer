@@ -42,7 +42,6 @@
 
     &::placeholder {
       color: var(--text-secondary);
-      opacity: 0.7;
     }
   }
 
@@ -55,7 +54,7 @@
     font-variant-numeric: tabular-nums;
 
     &.bad {
-      color: var(--color-error);
+      color: var(--error-text);
     }
   }
 
@@ -79,12 +78,12 @@
 
     &:hover:not([disabled]) {
       background: rgba(var(--accent-rgb), 0.12);
-      color: var(--accent);
+      color: var(--accent-text);
     }
 
     &.on {
       background: rgba(var(--accent-rgb), 0.2);
-      color: var(--accent);
+      color: var(--accent-text);
     }
 
     &[disabled] {
@@ -125,7 +124,7 @@
   justify-content: center;
   height: 100%;
   gap: 8px;
-  opacity: 0.5;
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   padding: 0 16px;
   text-align: center;
@@ -146,16 +145,13 @@
 }
 
 .error-state {
-  opacity: 1;
-
   mat-icon,
   p {
-    color: var(--color-error);
+    color: var(--error-text);
   }
 
   small {
-    color: var(--color-error);
-    opacity: 0.8;
+    color: var(--error-text);
     max-width: 300px;
     overflow-wrap: anywhere; // the non-deprecated form of word-break: break-word
   }
@@ -182,7 +178,7 @@
 
   .insp-path {
     font-family: var(--font-mono);
-    color: var(--accent);
+    color: var(--accent-text);
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -220,7 +216,7 @@
 
     &:hover {
       border-color: var(--accent);
-      color: var(--accent);
+      color: var(--accent-text);
     }
 
     &:focus-visible {
@@ -238,12 +234,12 @@
 
   .insp-btn.danger:hover {
     border-color: var(--color-error);
-    color: var(--color-error);
+    color: var(--error-text);
   }
 
   .insp-btn.primary {
     border-color: var(--accent);
-    color: var(--accent);
+    color: var(--accent-text);
   }
 
   .edit-form {
@@ -284,7 +280,7 @@
   }
 
   .form-error {
-    color: var(--color-error);
+    color: var(--error-text);
     white-space: nowrap;
   }
 }

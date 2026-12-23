@@ -32,7 +32,7 @@
     background: var(--panel-header-bg);
 
     mat-icon {
-      color: var(--accent);
+      color: var(--accent-text);
       @include icon-size(20px);
     }
   }
@@ -74,7 +74,6 @@
 
       &::placeholder {
         color: var(--text-secondary);
-        opacity: 0.6;
       }
     }
 
@@ -90,7 +89,7 @@
       &:hover {
         @include mat.icon-button-overrides(
           (
-            icon-color: var(--accent),
+            icon-color: var(--accent-text),
           )
         );
       }
@@ -112,9 +111,9 @@
         outlined-label-text-color: var(--text-secondary),
         filled-container-height: 32px,
         filled-container-color: var(--accent),
-        filled-label-text-color: #fff,
+        filled-label-text-color: var(--header-bg),
         filled-disabled-container-color: var(--accent),
-        filled-disabled-label-text-color: #fff,
+        filled-disabled-label-text-color: var(--header-bg),
         filled-container-shape: 4px,
         filled-label-text-size: 13px,
         filled-label-text-weight: 500,
