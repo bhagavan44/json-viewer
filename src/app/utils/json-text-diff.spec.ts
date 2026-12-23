@@ -47,10 +47,10 @@ describe('countLineChanges', () => {
           modifiedEndLineNumber: 0,
         },
       ]),
-    ).toEqual({ added: 3, removed: 3 });
+    ).toEqual({ added: 3, removed: 3, blocks: 3 });
   });
 
   it('is zero for no changes', () => {
-    expect(countLineChanges([])).toEqual({ added: 0, removed: 0 });
+    expect(countLineChanges([])).toEqual({ added: 0, removed: 0, blocks: 0 });
   });
 });

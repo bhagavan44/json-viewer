@@ -1,0 +1,21 @@
+<div class="merged-empty" *ngIf="!lines.length" role="status">
+  {{ !diff ? 'Comparing…' : 'No differences on this side' }}
+</div>
+<cdk-virtual-scroll-viewport
+  *ngIf="lines.length"
+  class="merged-viewport"
+  role="tree"
+  aria-label="Compared documents"
+  tabindex="0"
+  [itemSize]="rowHeight"
+  minBufferPx="520"
+  maxBufferPx="1040"
+>
+  <app-json-tree-node
+    *cdkVirtualFor="let line of lines; trackBy: trackLine"
+    [class.current]="isCurrent(line)"
+    [row]="line"
+    [ctx]="ctx"
+  >
+  </app-json-tree-node>
+</cdk-virtual-scroll-viewport>

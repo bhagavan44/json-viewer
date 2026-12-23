@@ -23,6 +23,15 @@ export async function openShared(
   await page.getByText('Opened the shared documents').waitFor();
 }
 
+/** Opens the compare bar's "Options" panel and returns it. */
+export async function openCompareOptions(page: Page): Promise<Locator> {
+  await page
+    .locator('.compare-bar')
+    .getByRole('button', { name: /^Options/ })
+    .click();
+  return page.getByRole('dialog', { name: 'Compare options' });
+}
+
 export const leftPanel = (page: Page) => page.locator('.left-panel');
 export const rightPanel = (page: Page) => page.locator('.right-panel');
 

@@ -1,4 +1,4 @@
-<div class="compare-bar">
+<div class="compare-bar" [class.phone]="phone">
   <div class="mode-seg" role="group" aria-label="Compare by">
     <button
       type="button"
@@ -6,8 +6,9 @@
       [attr.aria-pressed]="mode === 'structural'"
       (click)="modeChange.emit('structural')"
       matTooltip="Compare the data by key and path"
+      aria-label="Structural"
     >
-      <mat-icon>account_tree</mat-icon>Structural
+      <mat-icon>account_tree</mat-icon><span class="word">Structural</span>
     </button>
     <button
       type="button"
@@ -15,93 +16,163 @@
       [attr.aria-pressed]="mode === 'text'"
       (click)="modeChange.emit('text')"
       matTooltip="Compare the text line by line, formatting and key order included"
+      aria-label="Text"
     >
-      <mat-icon>format_align_left</mat-icon>Text
+      <mat-icon>format_align_left</mat-icon><span class="word">Text</span>
     </button>
   </div>
-  <ng-container *ngIf="mode === 'text'; else structuralBar">
-    <ng-container *ngIf="textStats as t; else textPending">
-      <span class="stat add">+{{ t.added }} line{{ t.added === 1 ? '' : 's' }}</span>
-      <span class="stat del">−{{ t.removed }} line{{ t.removed === 1 ? '' : 's' }}</span>
-      <span class="identical" *ngIf="!t.added && !t.removed">The two texts are identical.</span>
-    </ng-container>
-    <ng-template #textPending>
+
+  @if (mode === 'text') {
+    @if (textStats; as t) {
+      <span class="stat add"
+        >+{{ t.added }}<span class="word"> line{{ t.added === 1 ? '' : 's' }}</span></span
+      >
+      <span class="stat del"
+        >−{{ t.removed }}<span class="word"> line{{ t.removed === 1 ? '' : 's' }}</span></span
+      >
+      @if (!t.added && !t.removed) {
+        <span class="identical">The two texts are identical.</span>
+      }
+    } @else {
       <span class="compare-hint" role="status"><mat-icon>hourglass_empty</mat-icon>Comparing…</span>
-    </ng-template>
-    <span class="flex-spacer"></span>
-    <span class="compare-hint" *ngIf="normalize && !ready">
-      <mat-icon>info</mat-icon>Normalise needs valid JSON in both panes
-    </span>
-    <label
-      class="check"
-      matTooltip="Sort keys and format both documents first, so only differences in the data are left"
+    }
+  } @else if (diff) {
+    <span class="stat add">+{{ diff.added }}<span class="word"> added</span></span>
+    <span class="stat del">−{{ diff.removed }}<span class="word"> removed</span></span>
+    <span class="stat chg">~{{ diff.changed }}<span class="word"> changed</span></span>
+    @if (!diff.changes.length) {
+      <span class="identical">The two documents are identical.</span>
+    }
+    @if (pending) {
+      <span class="compare-hint" role="status"><mat-icon>hourglass_empty</mat-icon>Comparing…</span>
+    }
+  } @else if (pending) {
+    <span class="compare-hint" role="status"><mat-icon>hourglass_empty</mat-icon>Comparing…</span>
+  } @else {
+    <span class="compare-hint message" [title]="message"
+      ><mat-icon>info</mat-icon><span>{{ message }}</span></span
     >
-      <input type="checkbox" [ngModel]="normalize" (ngModelChange)="normalizeChange.emit($event)" />
-      Normalise
-    </label>
-  </ng-container>
-  <button
-    type="button"
-    class="bar-btn"
-    (click)="swap.emit()"
-    matTooltip="Swap the left and right documents"
-  >
-    <mat-icon>swap_horiz</mat-icon>Swap sides
-  </button>
+  }
+
+  @if (total) {
+    <div class="stepper" role="group" aria-label="Step through the differences">
+      <button type="button" (click)="step.emit(-1)" aria-label="Previous difference">
+        <mat-icon>keyboard_arrow_up</mat-icon>
+      </button>
+      <span class="position" aria-live="polite">
+        <span class="word">{{
+          position < 0
+            ? total + (total === 1 ? ' difference' : ' differences')
+            : 'Difference ' + (position + 1) + ' of ' + total
+        }}</span>
+        <span class="short">{{ position < 0 ? total : position + 1 + '/' + total }}</span>
+      </span>
+      <button type="button" (click)="step.emit(1)" aria-label="Next difference">
+        <mat-icon>keyboard_arrow_down</mat-icon>
+      </button>
+    </div>
+  }
+
+  <span class="flex-spacer"></span>
+
+  @if (ignoreError && mode === 'structural') {
+    <span class="ignore-error" role="alert" [title]="ignoreError">Bad ignore path</span>
+  }
+  @if (mode === 'text' && normalize && !ready) {
+    <span class="compare-hint"
+      ><mat-icon>info</mat-icon>Normalise needs valid JSON in both panes</span
+    >
+  }
+
+  @if (!phone) {
+    @if (mode === 'structural') {
+      <ng-container *ngTemplateOutlet="changesOnlyBox"></ng-container>
+    } @else {
+      <ng-container *ngTemplateOutlet="normaliseBox"></ng-container>
+    }
+    <ng-container *ngTemplateOutlet="swapButton"></ng-container>
+  }
+
+  @if (hasOptions) {
+    <div class="options-anchor">
+      <button
+        #optionsButton
+        type="button"
+        class="bar-btn options-btn"
+        (click)="toggleOptions()"
+        (keydown.escape)="closeOptions(); $event.stopPropagation()"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="optionsOpen"
+        [attr.aria-label]="
+          ignoreText.trim() && mode === 'structural' ? 'Options (ignoring paths)' : 'Options'
+        "
+      >
+        <mat-icon>tune</mat-icon><span class="word">Options</span>
+        @if (ignoreText.trim() && mode === 'structural') {
+          <span class="active-dot" [class.bad]="ignoreError" aria-hidden="true"></span>
+        }
+      </button>
+
+      @if (optionsOpen) {
+        <div
+          #options
+          class="options"
+          role="dialog"
+          aria-label="Compare options"
+          tabindex="-1"
+          (keydown.escape)="closeOptions(); $event.stopPropagation()"
+          (focusout)="onFocusOut($event)"
+        >
+          @if (phone) {
+            @if (mode === 'structural') {
+              <ng-container *ngTemplateOutlet="changesOnlyBox"></ng-container>
+            } @else {
+              <ng-container *ngTemplateOutlet="normaliseBox"></ng-container>
+            }
+            <ng-container *ngTemplateOutlet="swapButton"></ng-container>
+          }
+          @if (mode === 'structural') {
+            <label class="check">
+              <input
+                type="checkbox"
+                [ngModel]="matchArrays"
+                (ngModelChange)="matchArraysChange.emit($event)"
+                [disabled]="!ready"
+              />
+              Match array items by key
+            </label>
+            <small class="matched-by" *ngIf="matchArrays && diff?.arrayKeys?.length">
+              Arrays matched by {{ diff!.arrayKeys.join(', ') }}
+            </small>
+            <label class="field">
+              Ignore paths
+              <input
+                type="text"
+                [class.invalid]="!!ignoreError"
+                [ngModel]="ignoreText"
+                (ngModelChange)="ignoreTextChange.emit($event)"
+                placeholder="e.g. $..updatedAt, $.meta"
+                aria-label="Paths to ignore (JSONPath, comma-separated)"
+              />
+            </label>
+            <small class="problem" *ngIf="ignoreError">{{ ignoreError }}</small>
+            <button
+              type="button"
+              class="bar-btn"
+              (click)="copyPatch.emit()"
+              [disabled]="!ready"
+              title="A JSON Patch (RFC 6902) that turns the left document into the right one. Arrays are patched by position; ignored paths are left out."
+            >
+              <mat-icon>content_copy</mat-icon>Copy as JSON Patch
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
 </div>
 
-<ng-template #structuralBar>
-  <ng-container *ngIf="diff as d; else compareNotReady">
-    <span class="stat add">+{{ d.added }} added</span>
-    <span class="stat del">−{{ d.removed }} removed</span>
-    <span class="stat chg">~{{ d.changed }} changed</span>
-    <span class="identical" *ngIf="d.changes.length === 0">The two documents are identical.</span>
-    <span
-      class="matched-by"
-      *ngIf="matchArrays && d.arrayKeys.length"
-      matTooltip="Array items were paired by these keys, so inserted or reordered items are not reported as changes"
-    >
-      Arrays matched by {{ d.arrayKeys.join(', ') }}
-    </span>
-    <span class="compare-hint" *ngIf="pending" role="status">
-      <mat-icon>hourglass_empty</mat-icon>Comparing…
-    </span>
-  </ng-container>
-  <ng-template #compareNotReady>
-    <span class="compare-hint" *ngIf="pending; else notReady" role="status">
-      <mat-icon>hourglass_empty</mat-icon>Comparing…
-    </span>
-  </ng-template>
-  <ng-template #notReady>
-    <span class="compare-hint"> <mat-icon>info</mat-icon>{{ message }} </span>
-  </ng-template>
-  <span class="flex-spacer"></span>
-  <span class="ignore-box" [class.invalid]="!!ignoreError">
-    <mat-icon aria-hidden="true">visibility_off</mat-icon>
-    <input
-      type="text"
-      [ngModel]="ignoreText"
-      (ngModelChange)="ignoreTextChange.emit($event)"
-      placeholder="Ignore paths, e.g. $..updatedAt"
-      aria-label="Paths to ignore (JSONPath, comma-separated)"
-      [title]="
-        ignoreError || 'JSONPath expressions to leave out of the comparison, separated by commas'
-      "
-    />
-  </span>
-  <span class="ignore-error" *ngIf="ignoreError" role="alert">{{ ignoreError }}</span>
-  <label
-    class="check"
-    matTooltip="Pair array items by an id-like key (id, sku, code…) instead of by position"
-  >
-    <input
-      type="checkbox"
-      [ngModel]="matchArrays"
-      (ngModelChange)="matchArraysChange.emit($event)"
-      [disabled]="!ready"
-    />
-    Match array items by key
-  </label>
+<ng-template #changesOnlyBox>
   <label class="check">
     <input
       type="checkbox"
@@ -111,13 +182,26 @@
     />
     Changes only
   </label>
+</ng-template>
+
+<ng-template #normaliseBox>
+  <label
+    class="check"
+    title="Sort keys and format both documents first, so only differences in the data are left"
+  >
+    <input type="checkbox" [ngModel]="normalize" (ngModelChange)="normalizeChange.emit($event)" />
+    Normalise
+  </label>
+</ng-template>
+
+<ng-template #swapButton>
   <button
     type="button"
-    class="bar-btn"
-    (click)="copyPatch.emit()"
-    [disabled]="!ready"
-    matTooltip="Copy a JSON Patch (RFC 6902) that turns the left document into the right one. Arrays are patched by position; ignored paths are left out."
+    class="bar-btn swap-btn"
+    (click)="swap.emit()"
+    matTooltip="Swap the left and right documents"
+    aria-label="Swap sides"
   >
-    <mat-icon>content_copy</mat-icon>JSON Patch
+    <mat-icon>swap_horiz</mat-icon><span class="word">Swap sides</span>
   </button>
 </ng-template>

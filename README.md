@@ -32,12 +32,13 @@ Built with Angular 22, Angular Material and the Monaco editor.
 - Supports draft 7 to 2020-12: types, `enum`/`const`, string, number, array and object constraints, `required`, `additionalProperties`, `patternProperties`, `allOf`/`anyOf`/`oneOf`/`not`, `if`/`then`/`else`, and local `$ref`. Formats `date-time`, `date`, `time`, `email`, `uuid`, `uri` and `ipv4` are checked. Keywords it does not check are listed.
 
 **Compare**
-- **Workspace | Compare** switch in the header. Compare shows added, removed and changed counts, a clickable list of differences (old → new), a **Changes only** filter and **Swap sides**. On narrow screens, use **Differences** or **Schema results** to open the results panel.
+- **Workspace | Compare** switch in the header. The compare bar shows added, removed and changed counts, steps through the differences one at a time, and has a **Changes only** filter and **Swap sides**; the settings below are under **Options**. A list shows each difference (old → new); click one to reveal it. On narrow screens, use **Differences** or **Schema results** to open the results panel.
+- On a phone both documents are **one list**: a changed value as its old line then its new one, or either document alone with **Before** and **After**. The list is read-only; edit in Workspace.
 - Objects are compared by key, so key order does not matter.
 - The two trees are **kept level**: a line with nothing on the other side faces a gap, and they scroll, expand and collapse together. Matching members and items are listed in the left document's order on both sides; the documents themselves are not changed.
 - **Ignore paths**: JSONPath expressions, separated by commas (for example `$..updatedAt, $.meta`), are left out of the comparison on both sides.
 - **JSON Patch**: copies an RFC 6902 patch that turns the left document into the right one (arrays are patched by position; ignored paths are left out).
-- **Match array items by key** (on by default): items in arrays of records are paired by an identifying key such as `id`, `sku` or `orderId`, so an inserted, removed or reordered item does not mark every following item as changed. The compare bar names the keys used. Arrays without such a key, or with the option off, are compared by index.
+- **Match array items by key** (on by default): items in arrays of records are paired by an identifying key such as `id`, `sku` or `orderId`, so an inserted, removed or reordered item does not mark every following item as changed. **Options** names the keys used. Arrays without such a key, or with the option off, are compared by index.
 - **Structural | Text**: *Text* shows a side-by-side line diff of the two panes instead (inline on narrow screens), with the added and removed line counts. It shows formatting, indentation and key-order changes, and works on text that is not valid JSON. **Normalise** sorts the keys and formats both documents first, so only differences in the data are left (it needs valid JSON in both panes). The text diff is read-only; switch to Workspace to edit. The mode is kept in the session and in share links.
 
 **Work with the JSON**
@@ -142,6 +143,7 @@ src/app/
   json.worker.ts                   Web Worker: Compare and schema validation of large documents
   components/
     pane-header/                   A pane's name, actions (or the More menu) and view switch
+    compare-merged/                Compare on a phone: both documents as one list
     json-editor/                   Monaco wrapper
     json-tree/                     Tree: search, JSONPath, diff marks, virtual scrolling, keyboard
     json-tree-node/                One fixed-height row of the tree
@@ -153,6 +155,7 @@ src/app/
     pane-actions.ts                Which actions a pane's header offers
     json-diff.ts                   Structural diff, with array items matched by key
     tree-align.ts, tree-link.ts    Compare's two trees: level lines, open and scrolled together
+    json-node.ts, merged-lines.ts  Tree nodes and their diff marks; the phone's merged list
     json-compare.ts                Compare with ignored paths, schema validation, diff values by path
     json-worker-handler.ts         Worker requests and replies (runs inside the worker)
     json-worker-client.ts          Sends work to the worker; the latest request wins

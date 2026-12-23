@@ -36,6 +36,9 @@ import {
 import { EditError, addChild, deleteAt, renameKey, setValue } from './utils/json-edit';
 import { JsonNode, TreeEdit } from './components/json-tree/json-tree.component';
 import { TreeLink } from './utils/tree-link';
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
+import { JsonTextDiffComponent } from './components/json-text-diff/json-text-diff.component';
+import type { MergedSide } from './components/compare-merged/compare-merged.component';
 import { ShareLinkError } from './utils/share-link';
 import { PaletteCommand } from './components/command-palette/command-palette.component';
 import { RecentDoc, SavedFile } from './utils/file-store';
@@ -137,6 +140,8 @@ const MIN_PANE_WIDTH = 200;
 /** Below this width the files sidebar becomes an overlay drawer. */
 const NARROW_BREAKPOINT = 1000;
 const RESULTS_BREAKPOINT = 1100;
+/** Up to this width the panes are shown one at a time (as in app.scss), and Compare merges them. */
+const PHONE_BREAKPOINT = 760;
 const THEME_KEY = 'json-viewer-theme';
 
 /** Larger files are refused: they would freeze the editor and cannot be kept in browser storage. */
@@ -1015,6 +1020,10 @@ export class App implements OnDestroy {
   /** Each side reveals its own path: a matched array item can sit at different indexes. */
   revealChange(entry: DiffEntry): void {
     this.hideResults();
+    const diff = this.structuralDiff;
+    if (diff) this.difference = { entry, index: diff.changes.indexOf(entry), of: diff };
+    // The merged list has no panes to move: it follows `difference`.
+    if (this.isMergedCompare) return;
     // On a phone only the active pane is shown: go to the side that has the value.
     if (entry.kind !== 'chg') this.activePanel = entry.kind === 'add' ? this.right : this.left;
     if (entry.kind !== 'add') this.navigateTo(this.left, entry.path);
@@ -1035,6 +1044,76 @@ export class App implements OnDestroy {
   private resultsHeading?: ElementRef<HTMLElement>;
   resultsOpen = false;
   readonly differenceRowHeight = 44;
+
+  get isPhone(): boolean {
+    return window.innerWidth <= PHONE_BREAKPOINT;
+  }
+
+  /** Structural Compare on a phone: both documents in one list instead of two panes. */
+  get isMergedCompare(): boolean {
+    return this.isPhone && this.viewMode === 'compare' && !this.isTextCompare && this.compareReady;
+  }
+
+  /** Which document the merged list shows. */
+  mergedSide: MergedSide = 'both';
+  readonly mergedSides: { side: MergedSide; label: string }[] = [
+    { side: 'both', label: 'Both' },
+    { side: 'left', label: 'Before' },
+    { side: 'right', label: 'After' },
+  ];
+  /** The difference last gone to; only for the comparison it was made in. */
+  difference: { entry: DiffEntry; index: number; of: DiffResult } | null = null;
+  private textPosition = -1;
+  @ViewChild(JsonTextDiffComponent) private textDiff?: JsonTextDiffComponent;
+  @ViewChild('differenceList') private differenceList?: CdkVirtualScrollViewport;
+
+  /** The difference last stepped to, from 0; -1 before the first. */
+  get differencePosition(): number {
+    if (this.isTextCompare) return this.textPosition;
+    return this.difference && this.difference.of === this.structuralDiff
+      ? this.difference.index
+      : -1;
+  }
+
+  onTextStats(stats: TextDiffStats | null): void {
+    this.textDiffStats = stats;
+    this.textPosition = -1;
+  }
+
+  get differenceCount(): number {
+    return this.isTextCompare
+      ? (this.textDiffStats?.blocks ?? 0)
+      : (this.structuralDiff?.changes.length ?? 0);
+  }
+
+  /** Goes to the next or previous difference, wrapping around. */
+  stepDifference(direction: 1 | -1): void {
+    if (this.isTextCompare) {
+      this.textPosition = this.textDiff?.step(direction) ?? -1;
+      return;
+    }
+    const changes = this.structuralDiff?.changes;
+    if (!changes?.length) return;
+    const from = this.differencePosition;
+    const index =
+      from < 0
+        ? direction > 0
+          ? 0
+          : changes.length - 1
+        : (from + direction + changes.length) % changes.length;
+    this.revealChange(changes[index]);
+    this.scrollDifferenceIntoView(index);
+  }
+
+  private scrollDifferenceIntoView(index: number): void {
+    const list = this.differenceList;
+    if (!list) return;
+    const top = index * this.differenceRowHeight;
+    const from = list.measureScrollOffset('top');
+    const size = list.getViewportSize();
+    if (top < from || top + this.differenceRowHeight > from + size)
+      list.scrollToOffset(Math.max(0, top - size / 2));
+  }
 
   get isResultsNarrow(): boolean {
     return window.innerWidth <= RESULTS_BREAKPOINT;
@@ -1593,6 +1672,10 @@ export class App implements OnDestroy {
         this.compareMode === 'text' ? 'Compare structurally (by key and path)' : 'Compare as text',
         () => (this.compareMode = this.compareMode === 'text' ? 'structural' : 'text'),
       );
+    }
+    if (this.viewMode === 'compare' && this.differenceCount) {
+      add('Compare', 'Next difference', () => this.stepDifference(1));
+      add('Compare', 'Previous difference', () => this.stepDifference(-1));
     }
     if (this.compareReady) add('Compare', 'Copy JSON Patch (left → right)', () => this.copyPatch());
     if (this.isReady(this.left) && this.isReady(this.right)) {

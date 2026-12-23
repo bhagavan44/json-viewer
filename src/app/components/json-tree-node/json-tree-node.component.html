@@ -54,7 +54,7 @@
   ></span>
   <button
     type="button"
-    *ngIf="node.embedsJson"
+    *ngIf="node.embedsJson && !ctx.readonly"
     class="json-chip"
     tabindex="-1"
     title="This string holds JSON. Click to unwrap it."

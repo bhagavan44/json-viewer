@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { leftPanel, openShared, rightPanel, storedSession } from './helpers';
+import { leftPanel, openCompareOptions, openShared, rightPanel, storedSession } from './helpers';
 
 test('loads the workspace and the Monaco editor', async ({ page }) => {
   await page.goto('/');
@@ -145,8 +145,9 @@ test('names the theme switch, and lines the header buttons up', async ({ page })
 
 test('uses the app font in buttons and inputs', async ({ page }) => {
   await openShared(page, '{"a":1}', '{"a":2}', 'compare');
+  const options = await openCompareOptions(page);
   for (const control of [
-    page.getByRole('button', { name: 'JSON Patch' }),
+    options.getByRole('button', { name: 'Copy as JSON Patch' }),
     page.getByRole('button', { name: 'Swap sides' }),
     leftPanel(page).locator('.tb-input'),
   ])

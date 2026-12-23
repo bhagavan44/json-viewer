@@ -16,7 +16,7 @@ import {
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { DiffKind } from '../../utils/json-diff';
 import { stringifyJson } from '../../utils/json-parse';
-import { looksLikeJson, parseEmbedded } from '../../utils/json-unwrap';
+import { parseEmbedded } from '../../utils/json-unwrap';
 import {
   EditError,
   InputType,
@@ -25,71 +25,14 @@ import {
   valueFromInput,
 } from '../../utils/json-edit';
 import { JsonPathError, looksLikeJsonPath, queryJsonPath } from '../../utils/json-path';
-import { byteLength, childPath, formatBytes, JsonType, jsonTypeOf } from '../../utils/json-utils';
+import { byteLength, childPath, formatBytes, jsonTypeOf } from '../../utils/json-utils';
+import { JsonNode, applyDiffMark } from '../../utils/json-node';
 import { pathSegments } from '../../utils/json-locate';
 import { ancestorPaths, countValues, findText } from '../../utils/json-walk';
 import type { TreeLine } from '../../utils/tree-align';
 import type { LinkedTree, Side, TreeLink } from '../../utils/tree-link';
 
-/**
- * One value in the tree. Children are created the first time they are read, so a large
- * document only gets nodes for the parts that are opened, searched or revealed.
- */
-export class JsonNode {
-  collapsed = true;
-  /** Diff mark for this node, inherited from the nearest marked ancestor. */
-  mark: DiffKind | null = null;
-  /** True when the mark was set on this node itself (not inherited). */
-  markOwn = false;
-  /** This node, or something inside it, differs from the other document. */
-  hasChange = false;
-  /** The search query matches this node's key or value. */
-  match = false;
-  /** A match, or inside one. */
-  withinMatch = false;
-  /** Visible in "filter" mode: a match, inside a match, or containing one. */
-  searchVisible = true;
-  /** A string that looks like it holds a JSON object or array. */
-  readonly embedsJson: boolean;
-  private kids: JsonNode[] | null = null;
-  private count = -1;
-
-  constructor(
-    private readonly build: (node: JsonNode) => JsonNode[],
-    readonly key: string | null,
-    readonly value: any,
-    readonly type: JsonType,
-    /** JSONPath-style path, unique within the document (e.g. `$.items[1].qty`). */
-    readonly path: string,
-    /** True when the parent is an array, so the key is an index. */
-    readonly inArray: boolean,
-  ) {
-    this.embedsJson = type === 'string' && looksLikeJson(value);
-  }
-
-  /** The child nodes, created on first access. */
-  get children(): JsonNode[] {
-    return (this.kids ??= this.build(this));
-  }
-
-  /** The children created so far (none until `children` is first read). */
-  get loadedChildren(): JsonNode[] {
-    return this.kids ?? [];
-  }
-
-  /** Number of children, without creating them. */
-  get size(): number {
-    if (this.count < 0) {
-      this.count =
-        this.type === 'array'
-          ? this.value.length
-          : this.type === 'object'
-            ? Object.keys(this.value).length
-            : 0;
-    }
-    return this.count;
-  }
-}
+export { JsonNode } from '../../utils/json-node';
 
 /**
  * Shared state handed to every node so the recursion needs no event plumbing. Rows are OnPush:
@@ -107,6 +50,8 @@ export interface TreeContext {
   changesOnly: boolean;
   /** Tint the closing bracket of a marked container too (Compare, not schema errors). */
   tintClosing: boolean;
+  /** The lines can be opened and closed, but nothing in them changed. */
+  readonly?: boolean;
   selectedPath: WritableSignal<string | null>;
   activePath: WritableSignal<string | null>;
   flashPath: WritableSignal<string | null>;
@@ -756,15 +701,13 @@ export class JsonTreeComponent implements OnChanges, OnDestroy, LinkedTree<JsonN
     inArray: boolean,
   ): JsonNode {
     const node = new JsonNode(this.buildChildren, key, value, jsonTypeOf(value), path, inArray);
-    const inheritedMark = parent && this.inheritMarks ? parent.mark : null;
-    const ownMark = this.diffMarks?.[path] ?? null;
-    node.mark = ownMark ?? inheritedMark;
-    node.markOwn = !!ownMark;
-    node.hasChange = !!node.mark || this.changePaths.has(path);
-    node.collapsed = this.collapseState.get(path) ?? path !== '$';
-    // When comparing, open the branches that lead to a difference (but not the inside of a
-    // wholly added or removed subtree), so large documents are not expanded in full.
-    if (this.diffMarks && node.hasChange && !inheritedMark) node.collapsed = false;
+    applyDiffMark(
+      node,
+      this.inheritMarks ? parent : null,
+      this.diffMarks,
+      this.changePaths,
+      this.collapseState.get(path),
+    );
 
     const active = this.ctx.active;
     node.match = active && this.queryPaths.has(path);

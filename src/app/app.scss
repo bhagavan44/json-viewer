@@ -21,6 +21,24 @@
   background: var(--app-bg);
 }
 
+// One of a few choices on a phone, as a button that can be pressed with a thumb.
+@mixin phone-choice {
+  min-height: 32px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+
+  &.on {
+    background: rgba(var(--accent-rgb), 0.18);
+    color: var(--accent-text);
+    font-weight: 600;
+  }
+}
+
 // ─── Split panels ───────────────────────────────────────────────────────────
 .panels-container {
   position: relative;
@@ -381,6 +399,11 @@
       background: rgba(var(--accent-rgb), 0.08);
     }
 
+    &.current {
+      background: rgba(var(--accent-rgb), 0.16);
+      box-shadow: inset 2px 0 0 var(--accent);
+    }
+
     &:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: -2px;
@@ -470,6 +493,18 @@
 .pane-switch {
   display: none;
 }
+
+// The choice of documents in the merged list, beside the Differences button.
+.merged-sides {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+
+  button {
+    @include phone-choice;
+    padding: 0 12px;
+  }
+}
 @media (max-width: 760px) {
   .changes-panel.results-drawer {
     width: 100%;
@@ -485,21 +520,8 @@
     border-bottom: 1px solid var(--panel-border);
 
     button {
+      @include phone-choice;
       flex: 1;
-      min-height: 32px;
-      border: 1px solid var(--panel-border);
-      border-radius: 6px;
-      background: none;
-      color: var(--text-secondary);
-      font: inherit;
-      font-size: 13px;
-      cursor: pointer;
-
-      &.on {
-        background: rgba(var(--accent-rgb), 0.18);
-        color: var(--accent-text);
-        font-weight: 600;
-      }
     }
   }
 

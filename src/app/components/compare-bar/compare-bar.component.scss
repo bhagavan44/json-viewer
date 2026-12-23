@@ -6,129 +6,252 @@
 }
 
 .compare-bar {
+  // Above the panes, for the Options panel; the container queries below measure the bar.
+  position: relative;
+  z-index: 30;
+  container-type: inline-size;
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
   gap: 10px;
   padding: 7px 12px;
   background: var(--panel-bg);
   border-bottom: 1px solid var(--panel-border);
   flex-shrink: 0;
   font-size: 12.5px;
+  white-space: nowrap;
 
-  .mode-seg {
-    display: inline-flex;
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
-    overflow: hidden;
-    flex-shrink: 0;
-
-    button {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      height: 24px;
-      padding: 0 10px;
-      border: 0;
-      background: none;
-      color: var(--text-secondary);
-      font-size: 12.5px;
-      cursor: pointer;
-
-      & + button {
-        border-left: 1px solid var(--panel-border);
-      }
-
-      mat-icon {
-        @include icon-size(15px);
-      }
-
-      &:hover {
-        background: rgba(var(--accent-rgb), 0.12);
-      }
-
-      &.on {
-        background: rgba(var(--accent-rgb), 0.18);
-        color: var(--accent-text);
-      }
-    }
-  }
-
-  .stat {
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-weight: 600;
-    font-size: 12px;
-
-    &.add {
-      background: var(--diff-add-bg);
-      color: var(--diff-add);
-    }
-    &.del {
-      background: var(--diff-del-bg);
-      color: var(--diff-del);
-    }
-    &.chg {
-      background: var(--diff-chg-bg);
-      color: var(--diff-chg);
-    }
-  }
-
-  .matched-by {
-    color: var(--text-secondary);
-    font-style: italic;
-  }
-
-  .identical,
-  .compare-hint {
-    color: var(--text-secondary);
-    display: inline-flex;
-    align-items: center;
+  &.phone {
     gap: 6px;
-
-    mat-icon {
-      @include icon-size(16px);
-      color: var(--accent-text);
-    }
+    padding: 7px 8px;
   }
+}
 
-  .check {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: var(--text-secondary);
-    cursor: pointer;
-  }
+.mode-seg {
+  display: inline-flex;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  overflow: hidden;
+  flex-shrink: 0;
 
-  .ignore-box {
+  button {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    height: 26px;
-    padding: 0 6px;
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
+    height: 24px;
+    padding: 0 10px;
+    border: 0;
+    background: none;
     color: var(--text-secondary);
+    font-size: 12.5px;
+    cursor: pointer;
 
-    &:focus-within {
-      border-color: var(--accent);
-    }
-
-    &.invalid {
-      border-color: var(--diff-del);
+    & + button {
+      border-left: 1px solid var(--panel-border);
     }
 
     mat-icon {
       @include icon-size(15px);
     }
 
+    &:hover {
+      background: rgba(var(--accent-rgb), 0.12);
+    }
+
+    &.on {
+      background: rgba(var(--accent-rgb), 0.18);
+      color: var(--accent-text);
+    }
+  }
+}
+
+.stat {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 12px;
+
+  &.add {
+    background: var(--diff-add-bg);
+    color: var(--diff-add);
+  }
+  &.del {
+    background: var(--diff-del-bg);
+    color: var(--diff-del);
+  }
+  &.chg {
+    background: var(--diff-chg-bg);
+    color: var(--diff-chg);
+  }
+}
+
+.identical,
+.compare-hint {
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+
+  mat-icon {
+    @include icon-size(16px);
+    color: var(--accent-text);
+    flex-shrink: 0;
+  }
+}
+
+.identical,
+.compare-hint span {
+  @include truncate;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+
+  button {
+    @include center-icon;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    background: none;
+    color: var(--text-primary);
+    cursor: pointer;
+
+    mat-icon {
+      @include icon-size(18px);
+    }
+
+    &:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+  }
+
+  .position {
+    padding: 0 4px;
+    color: var(--text-secondary);
+    text-align: center;
+  }
+
+  .short {
+    display: none;
+  }
+}
+
+.ignore-error {
+  color: var(--diff-del);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.bar-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--panel-border);
+  border-radius: 6px;
+  background: none;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  cursor: pointer;
+  flex-shrink: 0;
+
+  mat-icon {
+    @include icon-size(16px);
+  }
+
+  &:hover:not([disabled]) {
+    border-color: var(--accent);
+    color: var(--accent-text);
+  }
+
+  &[disabled] {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.options-anchor {
+  position: relative;
+}
+
+.options-btn {
+  position: relative;
+
+  .active-dot {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--diff-chg);
+
+    &.bad {
+      background: var(--diff-del);
+    }
+  }
+}
+
+.options {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: min(300px, calc(100vw - 24px));
+  padding: 12px;
+  background: var(--panel-header-bg);
+  border: 1px solid var(--panel-border);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  outline: none;
+  white-space: normal;
+
+  .matched-by {
+    margin-top: -6px;
+    color: var(--text-secondary);
+    font-style: italic;
+  }
+
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    color: var(--text-secondary);
+
     input {
-      width: 190px;
-      border: 0;
-      outline: none;
-      background: none;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid var(--panel-border);
+      border-radius: 6px;
+      background: var(--app-bg);
       color: var(--text-primary);
       font: 12px var(--font-mono);
+      outline: none;
+
+      &:focus {
+        border-color: var(--accent);
+      }
+
+      &.invalid {
+        border-color: var(--diff-del);
+      }
 
       &::placeholder {
         color: var(--text-secondary);
@@ -136,34 +259,64 @@
     }
   }
 
-  .ignore-error {
-    max-width: 260px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .problem {
+    margin-top: -6px;
     color: var(--diff-del);
   }
+}
 
-  .bar-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 4px;
-    height: 26px;
-    padding: 0 10px;
-    border: 1px solid var(--panel-border);
-    border-radius: 6px;
-    background: none;
-    color: var(--text-primary);
-    font-size: 12.5px;
-    cursor: pointer;
+// Narrower bars drop words, so that they stay on one row.
+@container (width < 960px) {
+  .stat .word,
+  .swap-btn .word,
+  .options-btn .word {
+    display: none;
+  }
 
-    mat-icon {
-      @include icon-size(16px);
+  // Under "Options" (phones) there is room for the words.
+  .options .word {
+    display: inline;
+  }
+}
+
+@container (width < 700px) {
+  .mode-seg .word {
+    display: none;
+  }
+
+  .stepper {
+    .word {
+      display: none;
     }
 
-    &:hover {
-      border-color: var(--accent);
-      color: var(--accent-text);
+    .short {
+      display: inline;
+    }
+  }
+}
+
+// A phone: tight enough for counts in the thousands.
+@container (width < 420px) {
+  .compare-bar.phone {
+    > * {
+      margin-right: -2px;
+    }
+
+    .mode-seg button {
+      padding: 0 7px;
+    }
+
+    .stat {
+      padding: 2px 6px;
+    }
+
+    .options-btn {
+      padding: 0 7px;
+    }
+
+    // The dot on "Options" says so here, and the panel says why.
+    .ignore-error {
+      display: none;
     }
   }
 }

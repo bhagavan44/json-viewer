@@ -82,3 +82,9 @@ test('puts the actions under More when a pane is too narrow for them', async ({ 
   await expect(left.getByRole('button', { name: 'More actions' })).toBeHidden();
   await expect(page.getByRole('group', { name: 'Pane shown' })).toBeHidden();
 });
+
+test('draws every icon in Compare', async ({ page }) => {
+  await openShared(page, LEFT, RIGHT, 'compare');
+  await expect(page.locator('.compare-bar .stepper')).toBeVisible();
+  expect(await blankIcons(page)).toEqual([]);
+});
