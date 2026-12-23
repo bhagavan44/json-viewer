@@ -175,6 +175,14 @@
   font-size: 12px;
   flex-shrink: 0;
   min-width: 0;
+  // The height of a row of its buttons, so the empty bar is no shorter.
+  min-height: 35px;
+
+  &.empty {
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+  }
 
   .insp-path {
     font-family: var(--font-mono);

@@ -34,7 +34,8 @@ import {
   valueAtPath,
 } from './utils/json-locate';
 import { EditError, addChild, deleteAt, renameKey, setValue } from './utils/json-edit';
-import { TreeEdit } from './components/json-tree/json-tree.component';
+import { JsonNode, TreeEdit } from './components/json-tree/json-tree.component';
+import { TreeLink } from './utils/tree-link';
 import { ShareLinkError } from './utils/share-link';
 import { PaletteCommand } from './components/command-palette/command-palette.component';
 import { RecentDoc, SavedFile } from './utils/file-store';
@@ -185,6 +186,8 @@ export class App implements OnDestroy {
     this.view.set(mode);
   }
   changesOnly = false;
+  /** Keeps Compare's two trees level, open and scrolled together. */
+  readonly treeLink = new TreeLink<JsonNode>();
   /** Match array items by an identifying key (id, sku...) instead of by index. */
   get matchArrays(): boolean {
     return this.matchByKey();

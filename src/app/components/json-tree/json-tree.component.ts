@@ -28,6 +28,8 @@ import { JsonPathError, looksLikeJsonPath, queryJsonPath } from '../../utils/jso
 import { byteLength, childPath, formatBytes, JsonType, jsonTypeOf } from '../../utils/json-utils';
 import { pathSegments } from '../../utils/json-locate';
 import { ancestorPaths, countValues, findText } from '../../utils/json-walk';
+import type { TreeLine } from '../../utils/tree-align';
+import type { LinkedTree, Side, TreeLink } from '../../utils/tree-link';
 
 /**
  * One value in the tree. Children are created the first time they are read, so a large
@@ -103,6 +105,8 @@ export interface TreeContext {
   pathMode: boolean;
   filter: boolean;
   changesOnly: boolean;
+  /** Tint the closing bracket of a marked container too (Compare, not schema errors). */
+  tintClosing: boolean;
   selectedPath: WritableSignal<string | null>;
   activePath: WritableSignal<string | null>;
   flashPath: WritableSignal<string | null>;
@@ -128,12 +132,8 @@ export interface EditForm {
   error: string | null;
 }
 
-/** One rendered line: a node, or the closing bracket of an expanded container. */
-export interface TreeRow {
-  node: JsonNode;
-  depth: number;
-  closing: boolean;
-}
+/** One rendered line: a node, the closing bracket of an expanded container, or a gap. */
+export type TreeRow = TreeLine<JsonNode>;
 
 /** Fixed row height (px). The virtual scroller needs every row to be exactly this tall. */
 export const TREE_ROW_HEIGHT = 26;
@@ -146,7 +146,7 @@ const LARGE_TREE_NODES = 20_000;
   templateUrl: './json-tree.component.html',
   styleUrl: './json-tree.component.scss',
 })
-export class JsonTreeComponent implements OnChanges, OnDestroy {
+export class JsonTreeComponent implements OnChanges, OnDestroy, LinkedTree<JsonNode> {
   @Input() data: any;
   @Input() error: string | null = null;
   @Input() isEmpty = false;
@@ -160,6 +160,11 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
    */
   @Input() inheritMarks = true;
   @Input() changesOnly = false;
+  /** Set in Compare, to keep this tree level with the other pane's: see `TreeLink`. */
+  @Input() link: TreeLink<JsonNode> | null = null;
+  @Input() side: Side = 'left';
+  /** Line up array items by an identifying key, as the diff pairs them. */
+  @Input() alignByKey = true;
   /**
    * A request to expand, select and scroll to a path. Each request is a new object;
    * `revealHandled` fires once it is done, so the owner can clear it and a tree
@@ -186,6 +191,8 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
   rootNodes: JsonNode[] = [];
   /** Visible lines, flattened from the tree. Only the ones in view are rendered. */
   rows: TreeRow[] = [];
+  /** The lines without the gaps that align this tree with another. */
+  private ownRows: TreeRow[] = [];
   readonly rowHeight = TREE_ROW_HEIGHT;
   query = '';
   /** The trimmed search text; `query` is the raw input value. */
@@ -209,12 +216,14 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
     pathMode: false,
     filter: false,
     changesOnly: false,
+    tintClosing: false,
     selectedPath: signal(null),
     activePath: signal(null),
     flashPath: signal(null),
     select: (node) => this.setSelected(node, true),
     toggle: (node) => {
       node.collapsed = !node.collapsed;
+      this.link?.toggled(node);
       this.refresh();
     },
     unwrap: (node) => this.unwrap.emit(node.path),
@@ -228,12 +237,18 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
   set viewportRef(vp: CdkVirtualScrollViewport | undefined) {
     if (vp === this.viewport) return;
     this.resizeObserver?.disconnect();
+    this.scrollElement()?.removeEventListener('scroll', this.onScroll);
     this.viewport = vp;
+    this.scrollElement()?.addEventListener('scroll', this.onScroll, { passive: true });
     if (vp && typeof ResizeObserver !== 'undefined') {
       this.resizeObserver = new ResizeObserver(() => vp.checkViewportSize());
       this.resizeObserver.observe(vp.elementRef.nativeElement);
     }
+    // A tree that has just appeared starts where the other one already is.
+    if (vp && this.link) setTimeout(() => this.link?.follow(this.side));
   }
+
+  private readonly onScroll = () => this.link?.scrolled(this.side);
 
   private prevExpandAll = 0;
   private prevCollapseAll = 0;
@@ -255,23 +270,54 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
   ngOnDestroy(): void {
     clearTimeout(this.queryTimer);
     this.resizeObserver?.disconnect();
+    this.scrollElement()?.removeEventListener('scroll', this.onScroll);
+    this.link?.unregister(this.side, this);
   }
 
-  trackRow = (_: number, row: TreeRow): string => row.node.path + (row.closing ? '}' : '');
+  // ── Alignment with the other pane's tree (see `LinkedTree`) ──────────────
+  alignRoot(): JsonNode | null {
+    // A filtered tree lists only its matches, so there is nothing to line up.
+    const filtering = this.ctx.filter && this.ctx.active;
+    return this.hasData && !filtering ? this.rootNodes[0] : null;
+  }
+
+  isListed(node: JsonNode): boolean {
+    return !(this.ctx.changesOnly && !node.hasChange);
+  }
+
+  showAligned(lines: TreeRow[] | null): void {
+    this.rows = lines ?? this.ownRows;
+    this.cdr.markForCheck();
+  }
+
+  scrollElement(): HTMLElement | null {
+    return this.viewport?.elementRef.nativeElement ?? null;
+  }
+
+  trackRow = (_: number, row: TreeRow): string =>
+    (row.blank ? '~' : '') + row.node.path + (row.closing ? '}' : '');
 
   ngOnChanges(changes: SimpleChanges): void {
     this.ctx.changesOnly = this.changesOnly && !!this.diffMarks;
+    this.ctx.tintClosing = this.inheritMarks && !!this.diffMarks;
+    const link = changes['link'];
+    if (link) {
+      (link.previousValue as TreeLink<JsonNode> | null)?.unregister(this.side, this);
+      this.link?.register(this.side, this);
+    }
 
     if (changes['data'] || changes['diffMarks'] || changes['inheritMarks']) {
       this.buildTree();
     }
     if (changes['expandAllTrigger'] && this.expandAllTrigger !== this.prevExpandAll) {
       this.prevExpandAll = this.expandAllTrigger;
-      this.setAllCollapsed(false, this.rootNodes);
+      this.collapseAllNodes(false);
+      this.link?.allToggled(this.side, false);
     }
     if (changes['collapseAllTrigger'] && this.collapseAllTrigger !== this.prevCollapseAll) {
       this.prevCollapseAll = this.collapseAllTrigger;
-      this.setAllCollapsed(true, this.rootNodes);
+      this.collapseAllNodes(true);
+      this.link?.allToggled(this.side, true);
     }
     if (changes['reveal'] && this.reveal) {
       this.revealPath(this.reveal.path);
@@ -285,8 +331,7 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
   private refresh(): void {
     const rows: TreeRow[] = [];
     const visible = (n: JsonNode): boolean =>
-      !(this.ctx.changesOnly && !n.hasChange) &&
-      !(this.ctx.filter && this.ctx.active && !n.searchVisible);
+      this.isListed(n) && !(this.ctx.filter && this.ctx.active && !n.searchVisible);
     const walk = (n: JsonNode, depth: number): void => {
       if (!visible(n)) return;
       rows.push({ node: n, depth, closing: false });
@@ -296,7 +341,8 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
       }
     };
     this.rootNodes.forEach((n) => walk(n, 0));
-    this.rows = rows;
+    this.rows = this.ownRows = rows;
+    this.link?.schedule();
   }
 
   get emptyMessage(): string {
@@ -565,7 +611,8 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
   }
 
   private rowIndex(path: string | null): number {
-    return path ? this.rows.findIndex((r) => !r.closing && r.node.path === path) : -1;
+    if (!path) return -1;
+    return this.rows.findIndex((r) => !r.closing && !r.blank && r.node.path === path);
   }
 
   /** Centers the row for `path` in the viewport (after the new rows have rendered). */
@@ -595,7 +642,7 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
     if (!this.rows.length || event.ctrlKey || event.metaKey || event.altKey) return;
     const nodeRows = (from: number, step: 1 | -1): number => {
       for (let i = from + step; i >= 0 && i < this.rows.length; i += step)
-        if (!this.rows[i].closing) return i;
+        if (!this.rows[i].closing && !this.rows[i].blank) return i;
       return -1;
     };
     const current = this.rowIndex(this.ctx.selectedPath());
@@ -655,7 +702,7 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
   private buildTree(): void {
     if (this.data === undefined) {
       this.rootNodes = [];
-      this.rows = [];
+      this.rows = this.ownRows = [];
       this.matchPaths = [];
       this.clearSelection();
       return;
@@ -726,8 +773,13 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
     return node;
   }
 
+  setAllCollapsed(collapsed: boolean): void {
+    this.collapseAllNodes(collapsed);
+    this.refresh();
+  }
+
   /** Expanding creates every node; collapsing only touches the ones that exist. */
-  private setAllCollapsed(collapsed: boolean, nodes: JsonNode[]): void {
+  private collapseAllNodes(collapsed: boolean): void {
     if (collapsed) this.collapseState.clear();
     const walk = (list: JsonNode[]): void => {
       for (const node of list) {
@@ -735,6 +787,6 @@ export class JsonTreeComponent implements OnChanges, OnDestroy {
         if (node.size) walk(collapsed ? node.loadedChildren : node.children);
       }
     };
-    walk(nodes);
+    walk(this.rootNodes);
   }
 }
