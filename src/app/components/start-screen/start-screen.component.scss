@@ -1,0 +1,149 @@
+:host {
+  display: flex;
+  flex-wrap: wrap;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  color: var(--text-primary);
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 32px 24px;
+
+  // A file is over this half.
+  &.dragging {
+    outline: 2px dashed var(--accent);
+    outline-offset: -8px;
+    background: rgba(var(--accent-rgb), 0.08);
+  }
+}
+
+.first {
+  flex: 2 1 480px;
+  background: var(--panel-bg);
+}
+
+.second {
+  flex: 1 1 280px;
+  border-left: 1px solid var(--panel-border);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  width: 100%;
+  max-width: 480px;
+}
+
+.second .content {
+  gap: 14px;
+  max-width: 300px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+  font-weight: 600;
+  text-wrap: balance;
+}
+
+.second h2 {
+  font-size: 19px;
+}
+
+p {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  text-wrap: pretty;
+}
+
+.privacy {
+  align-self: stretch;
+  padding-top: 20px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+button {
+  height: 44px;
+  padding: 0 20px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+
+  &.primary {
+    background: var(--accent);
+    // Dark in both themes: white on the accent is too faint to read.
+    color: var(--header-bg);
+    font-weight: 600;
+
+    &:hover {
+      background: var(--accent-hover);
+    }
+  }
+
+  &.outlined {
+    border-color: var(--panel-border);
+
+    &:hover {
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+  }
+
+  &.plain {
+    padding: 0 12px;
+    color: var(--accent-text);
+
+    &:hover {
+      background: rgba(var(--accent-rgb), 0.12);
+    }
+  }
+
+  &.link {
+    height: auto;
+    padding: 0;
+    border: 0;
+    color: var(--accent-text);
+    font: inherit;
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 760px) {
+  section {
+    padding: 24px 16px;
+  }
+
+  .second {
+    border-left: 0;
+    border-top: 1px solid var(--panel-border);
+
+    // In line with the first half once they are stacked.
+    .content {
+      max-width: 480px;
+    }
+  }
+
+  h2 {
+    font-size: 23px;
+  }
+}

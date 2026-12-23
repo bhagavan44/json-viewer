@@ -95,11 +95,15 @@ class Panel implements PanelState {
   private readonly source = signal<string | null>(null);
   private readonly shownAs = signal<PanelMode>('editor');
 
+  /** `onContent` is told when the pane gets any text. */
+  constructor(private readonly onContent: () => void) {}
+
   get jsonText(): string {
     return this.text();
   }
   set jsonText(text: string) {
     this.text.set(text);
+    if (text) this.onContent();
   }
   get currentFileId(): string | null {
     return this.fileId();
@@ -236,8 +240,10 @@ export class App implements OnDestroy {
     return this.compare.diffPending;
   }
 
-  left: PanelState = new Panel();
-  right: PanelState = new Panel();
+  /** The user is working in the panes, so the start screen stays away. */
+  private readonly inPanes = signal(false);
+  left: PanelState = new Panel(() => this.inPanes.set(true));
+  right: PanelState = new Panel(() => this.inPanes.set(true));
   private readonly active = signal(this.left);
   get activePanel(): PanelState {
     return this.active();
@@ -268,7 +274,10 @@ export class App implements OnDestroy {
   get recentEnabled(): boolean {
     return this.files.recentEnabled;
   }
-  showFilesPanel = typeof window !== 'undefined' && window.innerWidth >= NARROW_BREAKPOINT;
+  /** Closed until a visit starts with saved or recent files to show. */
+  showFilesPanel = false;
+  /** Saved files and the last session have been read. */
+  loaded = false;
   showSaveDialog = false;
   saveFileName = '';
   fileSearchQuery = '';
@@ -290,7 +299,10 @@ export class App implements OnDestroy {
     this.watchForUpdates();
     this.share.watch((hash) => void this.openSharedHash(hash));
     this.compare.onResult(() => this.cdr.markForCheck());
-    this.ready = this.init();
+    this.ready = this.init().finally(() => {
+      this.loaded = true;
+      this.cdr.markForCheck();
+    });
   }
 
   /** Resolves once saved files are loaded and the previous session is restored. */
@@ -298,6 +310,8 @@ export class App implements OnDestroy {
 
   private async init(): Promise<void> {
     await this.files.load();
+    if (!this.isNarrow && (this.savedFiles.length || this.recentDocs.length))
+      this.showFilesPanel = true;
     const restored = await this.session.restore(this.files.store, this.savedFiles);
     if (restored) {
       this.applySession(restored);
@@ -676,15 +690,63 @@ export class App implements OnDestroy {
     navigator.clipboard
       .readText()
       .then((text) => {
-        if (text.trim()) {
-          this.onTextChange(text, panel);
-          this.cdr.markForCheck();
-          this.snackBar.open('Pasted from clipboard', '', { duration: 1500 });
+        if (!text.trim()) {
+          this.snackBar.open('The clipboard is empty', '', { duration: 2000 });
+          return;
         }
+        this.onTextChange(text, panel);
+        this.cdr.markForCheck();
+        this.snackBar.open('Pasted from clipboard', '', { duration: 1500 });
       })
       .catch(() =>
         this.snackBar.open('Paste failed — clipboard access denied', '', { duration: 2500 }),
       );
+  }
+
+  // ── Start screen ──────────────────────────────────────────────────────────
+  /** While both panes are empty, the workspace offers ways in instead of blank editors. */
+  get showStart(): boolean {
+    return this.loaded && this.viewMode === 'edit' && !this.inPanes();
+  }
+
+  /** The side of the start screen a file is being dragged over. */
+  get startDragSide(): 'left' | 'right' | null {
+    if (!this.dragOverPanel) return null;
+    return this.dragOverPanel === this.left ? 'left' : 'right';
+  }
+
+  /** Shows the empty editors, with the cursor in the left one. */
+  startTyping(): void {
+    this.inPanes.set(true);
+    this.left.mode = 'editor';
+    this.activePanel = this.left;
+    this.left.jumpRequest = { line: 1, column: 1, n: (this.left.jumpRequest?.n ?? 0) + 1 };
+  }
+
+  async openSample(): Promise<void> {
+    const { SAMPLE_DOCUMENTS } = await import('./utils/sample-documents');
+    for (const [panel, sample] of [
+      [this.left, SAMPLE_DOCUMENTS.left],
+      [this.right, SAMPLE_DOCUMENTS.right],
+    ] as const) {
+      panel.currentFileId = null;
+      panel.sourceName = sample.name;
+      this.openText(panel, sample.text);
+    }
+    this.activePanel = this.left;
+    this.cdr.markForCheck();
+  }
+
+  /** Ctrl/Cmd+V on the start screen fills the left pane. */
+  @HostListener('document:paste', ['$event'])
+  onDocumentPaste(event: ClipboardEvent): void {
+    if (!this.showStart || this.showPalette || this.showSaveDialog) return;
+    const target = event.target as Element | null;
+    if (target?.closest?.('input, textarea')) return;
+    const text = event.clipboardData?.getData('text/plain') ?? '';
+    if (!text.trim()) return;
+    event.preventDefault();
+    this.onTextChange(text, this.left);
   }
 
   clearJson(panel: PanelState): void {
@@ -698,6 +760,7 @@ export class App implements OnDestroy {
     panel.errorLocation = null;
     panel.currentFileId = null;
     panel.sourceName = null;
+    if (!this.left.jsonText && !this.right.jsonText) this.inPanes.set(false);
   }
 
   /** Short error text, without the position suffix that the footer shows separately. */

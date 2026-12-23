@@ -1,4 +1,4 @@
-import { Locator, Page } from '@playwright/test';
+import { Locator, Page, expect } from '@playwright/test';
 import { deflateRawSync } from 'node:zlib';
 
 /**
@@ -30,6 +30,22 @@ export async function openCompareOptions(page: Page): Promise<Locator> {
     .getByRole('button', { name: /^Options/ })
     .click();
   return page.getByRole('dialog', { name: 'Compare options' });
+}
+
+/**
+ * Opens the app with empty editors. A visit with nothing in the panes starts on the start screen,
+ * so this takes the way past it.
+ */
+export async function openEmpty(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'start typing' }).click();
+  await expect(leftPanel(page).locator('.monaco-editor')).toBeVisible();
+}
+
+/** Opens the files sidebar, which starts closed until there is a saved or recent file. */
+export async function showFiles(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Files', exact: true }).click();
+  await expect(page.getByRole('complementary', { name: 'Saved files' })).toBeVisible();
 }
 
 export const leftPanel = (page: Page) => page.locator('.left-panel');

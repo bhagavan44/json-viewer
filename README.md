@@ -8,7 +8,8 @@ Built with Angular 22, Angular Material and the Monaco editor.
 
 **Two documents at once**
 - Left and right panes, each switchable between **Editor**, **Tree** and **Table**.
-- A saved-files sidebar. Use the **L** / **R** buttons on a file to open it in a specific pane. Search matches file names and contents.
+- While both panes are empty the app offers **Paste**, **Open file** and **Try a sample**, takes a dropped file on either half, or gives you empty editors to type in.
+- A saved-files sidebar, open from the start once there are saved or recent files. Use the **L** / **R** buttons on a file to open it in a specific pane. Search matches file names and contents.
 - Open a file from disk (pick two to fill both panes), or drop files onto a pane. **Download** a pane as `.json`.
 - Your session is restored on reload: both panes, unsaved text, view modes.
 - **Recent**: documents you open from disk, drop on a pane or open from a share link, and do not save, are listed under *Recent* in the sidebar (the last 10, each up to about 1 MB, kept in IndexedDB). Click one to open it, use **L** / **R** for a pane, or the save button to turn it into a saved file. *Clear* empties the list, and *Turn off* stops recording and forgets what was kept. Documents from a link made with *Copy link, hiding sensitive values* are never recorded.
@@ -142,6 +143,7 @@ src/app/
   app.ts, app.html, app.scss       Shell: header, files sidebar, panes, compare bar, palette wiring
   json.worker.ts                   Web Worker: Compare and schema validation of large documents
   components/
+    start-screen/                  What the workspace shows while both panes are empty
     pane-header/                   A pane's name, actions (or the More menu) and view switch
     compare-merged/                Compare on a phone: both documents as one list
     json-editor/                   Monaco wrapper
@@ -178,6 +180,7 @@ src/app/
     json-error.ts                  Parse error locations
     share-link.ts                  Share link encoding
     app-version.ts                 App version (from package.json) and its release link
+    sample-documents.ts            The documents behind Try a sample (loaded on demand)
 ```
 
 ### Things to know
