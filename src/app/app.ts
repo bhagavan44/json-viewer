@@ -38,6 +38,7 @@ import { TreeEdit } from './components/json-tree/json-tree.component';
 import { ShareLinkError } from './utils/share-link';
 import { PaletteCommand } from './components/command-palette/command-palette.component';
 import { RecentDoc, SavedFile } from './utils/file-store';
+import { PaneAction, PaneActionId, paneActionGroups } from './utils/pane-actions';
 import { PANEL_MODES, PaneState, PanelMode, RestoredSession, SessionState } from './utils/session';
 import { SessionService } from './services/session.service';
 import { ShareService } from './services/share.service';
@@ -769,6 +770,39 @@ export class App implements OnDestroy {
     return panel.mode === 'table' ? 'table_chart' : 'code';
   }
 
+  /** The view the pane shows now: Compare always shows trees. */
+  paneView(panel: PanelState): PanelMode {
+    if (this.isEditorView(panel)) return 'editor';
+    return this.isTreeView(panel) ? 'tree' : 'table';
+  }
+
+  paneActions(panel: PanelState): PaneAction[][] {
+    return paneActionGroups({
+      view: this.paneView(panel),
+      valid: panel.isValid,
+      hasText: !!panel.jsonText.trim(),
+      canValidate: this.canValidate(panel),
+    });
+  }
+
+  runPaneAction(action: PaneActionId, panel: PanelState, side: 'left' | 'right'): void {
+    const run: Record<PaneActionId, () => void> = {
+      format: () => this.formatJson(panel),
+      minify: () => this.minifyJson(panel),
+      sort: () => this.sortKeys(panel),
+      paste: () => this.pasteJson(panel),
+      open: () => this.openFileDialog(panel),
+      copy: () => this.copyJson(panel),
+      download: () => this.downloadJson(panel),
+      save: () => this.openSaveDialog(panel),
+      clear: () => this.clearJson(panel),
+      expand: () => this.expandAll(panel),
+      collapse: () => this.collapseAll(panel),
+      validate: () => this.startValidation(side),
+    };
+    run[action]();
+  }
+
   expandAll(panel: PanelState): void {
     panel.expandAllTrigger++;
   }
@@ -947,6 +981,7 @@ export class App implements OnDestroy {
   revealSchemaError(error: SchemaError): void {
     this.hideResults();
     const docPanel = this.validationDoc === 'right' ? this.right : this.left;
+    this.activePanel = docPanel; // the pane shown on a phone
     this.navigateTo(docPanel, error.path);
   }
 
@@ -977,6 +1012,8 @@ export class App implements OnDestroy {
   /** Each side reveals its own path: a matched array item can sit at different indexes. */
   revealChange(entry: DiffEntry): void {
     this.hideResults();
+    // On a phone only the active pane is shown: go to the side that has the value.
+    if (entry.kind !== 'chg') this.activePanel = entry.kind === 'add' ? this.right : this.left;
     if (entry.kind !== 'add') this.navigateTo(this.left, entry.path);
     if (entry.kind !== 'del') this.navigateTo(this.right, entry.rightPath ?? entry.path);
   }

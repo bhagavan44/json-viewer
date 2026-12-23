@@ -1,6 +1,9 @@
 import { expect, Locator, Page, test } from '@playwright/test';
 import { leftPanel, openShared, rightPanel, snackAction, storedSession } from './helpers';
 
+// Wide enough for every pane to show its buttons rather than the "More" menu.
+test.use({ viewport: { width: 1600, height: 900 } });
+
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Saved files' });
 const fileItem = (page: Page, name: string) =>
   sidebar(page).locator('.file-item').filter({ hasText: name });

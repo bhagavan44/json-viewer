@@ -40,7 +40,7 @@ Built with Angular 22, Angular Material and the Monaco editor.
 - **Structural | Text**: *Text* shows a side-by-side line diff of the two panes instead (inline on narrow screens), with the added and removed line counts. It shows formatting, indentation and key-order changes, and works on text that is not valid JSON. **Normalise** sorts the keys and formats both documents first, so only differences in the data are left (it needs valid JSON in both panes). The text diff is read-only; switch to Workspace to edit. The mode is kept in the session and in share links.
 
 **Work with the JSON**
-- Format, minify, sort keys, paste, copy, save, clear.
+- Format, minify, sort keys, paste, copy, save, clear. A pane too narrow for these buttons keeps them under **More**, and phones show one pane at a time, picked with the switch above it.
 - Parse errors show `Ln x, Col y`; click it to jump to the error.
 - **JSON inside strings** (a message body stored as a string, for example) gets a **JSON** chip in the tree; click it to replace the string with the real object. *Unwrap embedded JSON strings* in the palette does every one at once.
 - **Text that is not quite JSON** gets a one-click fix next to the parse error (also in the palette, with Undo):
@@ -140,6 +140,7 @@ src/app/
   app.ts, app.html, app.scss       Shell: header, files sidebar, panes, compare bar, palette wiring
   json.worker.ts                   Web Worker: Compare and schema validation of large documents
   components/
+    pane-header/                   A pane's name, actions (or the More menu) and view switch
     json-editor/                   Monaco wrapper
     json-tree/                     Tree: search, JSONPath, diff marks, virtual scrolling, keyboard
     json-tree-node/                One fixed-height row of the tree
@@ -148,6 +149,7 @@ src/app/
     command-palette/               Ctrl/Cmd+K palette
   utils/
     json-parse.ts                  Lossless number parsing
+    pane-actions.ts                Which actions a pane's header offers
     json-diff.ts                   Structural diff, with array items matched by key
     json-compare.ts                Compare with ignored paths, schema validation, diff values by path
     json-worker-handler.ts         Worker requests and replies (runs inside the worker)

@@ -128,6 +128,25 @@
             </button>
           </div>
         }
+        <!-- Phones show one pane at a time -->
+        <div class="pane-switch" role="group" aria-label="Pane shown">
+          <button
+            type="button"
+            [class.on]="activePanel === left"
+            [attr.aria-pressed]="activePanel === left"
+            (click)="setActive(left)"
+          >
+            {{ sideLabel('left') }}
+          </button>
+          <button
+            type="button"
+            [class.on]="activePanel === right"
+            [attr.aria-pressed]="activePanel === right"
+            (click)="setActive(right)"
+          >
+            {{ sideLabel('right') }}
+          </button>
+        </div>
         <div class="panels-container">
           <div
             class="panel left-panel"
@@ -306,219 +325,18 @@
 
 <!-- One pane (header, body, footer). Used for both left and right. -->
 <ng-template #panelTpl let-p="panel" let-side="side">
-  <div class="panel-header">
-    <mat-icon>{{ modeIcon(p) }}</mat-icon>
-    <span class="side-tag">{{ sideLabel(side) }}</span>
-    <span
-      class="panel-name"
-      [class.untitled]="!panelFileName(p)"
-      [title]="panelFileName(p) || 'Untitled'"
-      >{{ panelFileName(p) || 'Untitled' }}</span
-    >
-    <span class="dirty-dot" *ngIf="isDirty(p)" matTooltip="Unsaved changes"></span>
-    <span class="flex-spacer"></span>
-
-    <!-- Editor mode actions -->
-    <ng-container *ngIf="isEditorView(p)">
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="formatJson(p)"
-        [disabled]="!p.isValid"
-        matTooltip="Format / Pretty-print"
-        aria-label="Format"
-      >
-        <mat-icon>format_align_left</mat-icon>
-      </button>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="minifyJson(p)"
-        [disabled]="!p.isValid"
-        matTooltip="Minify — remove whitespace"
-        aria-label="Minify"
-      >
-        <mat-icon>compress</mat-icon>
-      </button>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="sortKeys(p)"
-        [disabled]="!p.isValid"
-        matTooltip="Sort keys A → Z"
-        aria-label="Sort keys"
-      >
-        <mat-icon>sort_by_alpha</mat-icon>
-      </button>
-      <div class="panel-header-divider"></div>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="pasteJson(p)"
-        matTooltip="Paste JSON from clipboard"
-        aria-label="Paste"
-      >
-        <mat-icon>content_paste</mat-icon>
-      </button>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="openFileDialog(p)"
-        matTooltip="Open a file from your computer, or drop one here (Ctrl/Cmd+O)"
-        aria-label="Open file"
-      >
-        <mat-icon>upload_file</mat-icon>
-      </button>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="copyJson(p)"
-        matTooltip="Copy JSON to clipboard"
-        aria-label="Copy"
-      >
-        <mat-icon>content_copy</mat-icon>
-      </button>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="downloadJson(p)"
-        [disabled]="!p.jsonText.trim()"
-        matTooltip="Download as .json"
-        aria-label="Download"
-      >
-        <mat-icon>download</mat-icon>
-      </button>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="openSaveDialog(p)"
-        [disabled]="!p.jsonText.trim()"
-        matTooltip="Save JSON (Ctrl/Cmd+S)"
-        aria-label="Save"
-      >
-        <mat-icon>save</mat-icon>
-      </button>
-      <div class="panel-header-divider"></div>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="clearJson(p)"
-        matTooltip="Clear the editor"
-        aria-label="Clear"
-      >
-        <mat-icon>delete_outline</mat-icon>
-      </button>
-      <div class="panel-header-divider"></div>
-    </ng-container>
-
-    <!-- Tree and table mode actions -->
-    <ng-container *ngIf="!isEditorView(p)">
-      <ng-container *ngIf="isTreeView(p)">
-        <button
-          mat-icon-button
-          class="sm-btn"
-          (click)="expandAll(p)"
-          matTooltip="Expand all nodes"
-          aria-label="Expand all"
-        >
-          <mat-icon>unfold_more</mat-icon>
-        </button>
-        <button
-          mat-icon-button
-          class="sm-btn"
-          (click)="collapseAll(p)"
-          matTooltip="Collapse all nodes"
-          aria-label="Collapse all"
-        >
-          <mat-icon>unfold_less</mat-icon>
-        </button>
-        <div class="panel-header-divider"></div>
-      </ng-container>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="openFileDialog(p)"
-        matTooltip="Open a file from your computer, or drop one here (Ctrl/Cmd+O)"
-        aria-label="Open file"
-      >
-        <mat-icon>upload_file</mat-icon>
-      </button>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="copyJson(p)"
-        matTooltip="Copy JSON to clipboard"
-        aria-label="Copy"
-      >
-        <mat-icon>content_copy</mat-icon>
-      </button>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="downloadJson(p)"
-        [disabled]="!p.jsonText.trim()"
-        matTooltip="Download as .json"
-        aria-label="Download"
-      >
-        <mat-icon>download</mat-icon>
-      </button>
-      <button
-        mat-icon-button
-        class="sm-btn"
-        (click)="openSaveDialog(p)"
-        [disabled]="!p.jsonText.trim()"
-        matTooltip="Save JSON (Ctrl/Cmd+S)"
-        aria-label="Save"
-      >
-        <mat-icon>save</mat-icon>
-      </button>
-      <div class="panel-header-divider" *ngIf="viewMode === 'edit'"></div>
-    </ng-container>
-
-    <button
-      mat-icon-button
-      class="sm-btn validate-btn"
-      *ngIf="canValidate(p)"
-      (click)="startValidation(side)"
-      matTooltip="Validate against the JSON Schema in the other pane"
-      aria-label="Validate against schema"
-    >
-      <mat-icon>rule</mat-icon>
-    </button>
-    <!-- View switch (Workspace only; Compare always shows trees) -->
-    <div class="mode-seg" *ngIf="viewMode === 'edit'" role="group" aria-label="Pane view">
-      <button
-        type="button"
-        [class.on]="p.mode === 'editor'"
-        [attr.aria-pressed]="p.mode === 'editor'"
-        (click)="setPanelMode(p, 'editor')"
-        matTooltip="Editor"
-        aria-label="Editor view"
-      >
-        <mat-icon>code</mat-icon>
-      </button>
-      <button
-        type="button"
-        [class.on]="p.mode === 'tree'"
-        [attr.aria-pressed]="p.mode === 'tree'"
-        (click)="setPanelMode(p, 'tree')"
-        matTooltip="Tree"
-        aria-label="Tree view"
-      >
-        <mat-icon>account_tree</mat-icon>
-      </button>
-      <button
-        type="button"
-        [class.on]="p.mode === 'table'"
-        [attr.aria-pressed]="p.mode === 'table'"
-        (click)="setPanelMode(p, 'table')"
-        matTooltip="Table (arrays of records)"
-        aria-label="Table view"
-      >
-        <mat-icon>table_chart</mat-icon>
-      </button>
-    </div>
-  </div>
+  <app-pane-header
+    [icon]="modeIcon(p)"
+    [sideLabel]="sideLabel(side)"
+    [fileName]="panelFileName(p)"
+    [dirty]="isDirty(p)"
+    [view]="paneView(p)"
+    [showViews]="viewMode === 'edit'"
+    [actions]="paneActions(p)"
+    (action)="runPaneAction($event, p, side)"
+    (viewChange)="setPanelMode(p, $event)"
+  >
+  </app-pane-header>
 
   <div class="panel-body">
     <app-json-editor

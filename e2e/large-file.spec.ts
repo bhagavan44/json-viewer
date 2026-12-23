@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test';
 import { leftPanel, openShared, rightPanel, snackAction } from './helpers';
 
+// Wide enough for every pane to show its buttons rather than the "More" menu.
+test.use({ viewport: { width: 1600, height: 900 } });
+
 /** About 5 MB: 25,000 records, so the tree has to stay virtual and search has to be quick. */
 function largeDocument(): string {
   const records = Array.from({ length: 25_000 }, (_, i) => ({
