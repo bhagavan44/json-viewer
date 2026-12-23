@@ -1,5 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
-import { leftPanel, openShared, rightPanel } from './helpers';
+import { leftPanel, openShared, rightPanel, showFiles } from './helpers';
 
 const sidebar = (page: Page) => page.getByRole('complementary', { name: 'Saved files' });
 const recent = (page: Page) => sidebar(page).getByRole('region', { name: 'Recent documents' });
@@ -21,6 +21,7 @@ async function openFromDisk(page: Page, name: string, text: string): Promise<voi
 
 test('lists documents from a share link under Recent, also after a reload', async ({ page }) => {
   await openShared(page, '{"order":42}', '[1,2]');
+  await showFiles(page);
   await expect(recentItem(page, 'Shared link (left)')).toBeVisible();
   await expect(recentItem(page, 'Shared link (right)')).toBeVisible();
   // They are not saved files.
@@ -32,6 +33,7 @@ test('lists documents from a share link under Recent, also after a reload', asyn
 
 test('lists a file opened from disk, opens it again and saves it', async ({ page }) => {
   await openShared(page, '{"left":1}', '{"right":2}');
+  await showFiles(page);
   await openFromDisk(page, 'orders.json', '{"orders":[1,2,3]}');
   await expect(recentItem(page, 'orders.json')).toBeVisible();
 
@@ -53,12 +55,14 @@ test('does not record a link made with the sensitive values hidden', async ({ pa
   ).toString('base64url');
   await page.goto(`/#s=r.${payload}`);
   await page.getByText('Opened the shared documents').waitFor();
+  await showFiles(page);
   await expect(recent(page)).toContainText('are listed here');
   await expect(recent(page).locator('.recent-item')).toHaveCount(0);
 });
 
 test('clears the list, and stops remembering when turned off', async ({ page }) => {
   await openShared(page, '{"a":1}', '{"b":2}');
+  await showFiles(page);
   await expect(recent(page).locator('.recent-item')).toHaveCount(2);
 
   await recent(page).getByRole('button', { name: 'Clear recent' }).click();
@@ -72,6 +76,8 @@ test('clears the list, and stops remembering when turned off', async ({ page }) 
 
   await openFromDisk(page, 'two.json', '{"two":2}');
   await page.reload();
+  // With nothing to list, the sidebar starts closed.
+  await showFiles(page);
   await expect(recent(page)).toContainText('Recent documents are off');
 
   await recent(page).getByRole('button', { name: 'Turn on recent documents' }).click();

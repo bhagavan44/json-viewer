@@ -27,14 +27,14 @@
     z-index: 500;
     transform: translateX(-100%);
     transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
-
     &:not(.open) {
       display: flex;
     }
 
     &.open {
       transform: translateX(0);
+      // Only when open: a closed drawer's shadow would still reach into the window.
+      box-shadow: 4px 0 24px rgba(0, 0, 0, 0.35);
     }
   }
 

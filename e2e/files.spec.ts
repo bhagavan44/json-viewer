@@ -1,5 +1,12 @@
 import { expect, Locator, Page, test } from '@playwright/test';
-import { leftPanel, openShared, rightPanel, snackAction, storedSession } from './helpers';
+import {
+  leftPanel,
+  openShared,
+  rightPanel,
+  snackAction,
+  storedSession,
+  showFiles,
+} from './helpers';
 
 // Wide enough for every pane to show its buttons rather than the "More" menu.
 test.use({ viewport: { width: 1600, height: 900 } });
@@ -25,6 +32,7 @@ async function fileAction(page: Page, name: string, action: string): Promise<voi
 
 test('saves a pane, renames the file and opens it in the other pane', async ({ page }) => {
   await openShared(page, '{"order":42}', '[]');
+  await showFiles(page);
   await expect(sidebar(page)).toContainText('No saved files yet');
 
   await save(page, leftPanel(page), 'order.json');
@@ -47,6 +55,7 @@ test('saves a pane, renames the file and opens it in the other pane', async ({ p
 
 test('deletes a file and undoes it', async ({ page }) => {
   await openShared(page, '{"order":42}', '[]');
+  await showFiles(page);
   await save(page, leftPanel(page), 'order.json');
 
   await fileAction(page, 'order.json', 'Delete file');
@@ -60,6 +69,7 @@ test('deletes a file and undoes it', async ({ page }) => {
 
 test('marks unsaved changes and saves them to the same file', async ({ page }) => {
   await openShared(page, '{"order":42}', '[]');
+  await showFiles(page);
   await save(page, leftPanel(page), 'order.json');
 
   await leftPanel(page).getByRole('button', { name: 'Format' }).click();
@@ -73,6 +83,7 @@ test('marks unsaved changes and saves them to the same file', async ({ page }) =
 
 test('searches saved files by name and content', async ({ page }) => {
   await openShared(page, '{"customer":"Ada"}', '{"invoice":7}');
+  await showFiles(page);
   await save(page, leftPanel(page), 'customer.json');
   await save(page, rightPanel(page), 'billing.json');
   await expect(sidebar(page).locator('.file-item')).toHaveCount(2);
@@ -88,6 +99,7 @@ test('searches saved files by name and content', async ({ page }) => {
 
 test('keeps saved files and the open file after a reload', async ({ page }) => {
   await openShared(page, '{"order":42}', '[]');
+  await showFiles(page);
   await save(page, leftPanel(page), 'order.json');
   await expect.poll(async () => (await storedSession(page))?.left?.fileId).toBeTruthy();
 

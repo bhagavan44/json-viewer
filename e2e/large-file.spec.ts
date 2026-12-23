@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { leftPanel, openShared, rightPanel, snackAction } from './helpers';
+import { leftPanel, openEmpty, openShared, rightPanel, snackAction } from './helpers';
 
 // Wide enough for every pane to show its buttons rather than the "More" menu.
 test.use({ viewport: { width: 1600, height: 900 } });
@@ -24,9 +24,8 @@ test('opens a large file in the tree, searches it, and can switch to the editor'
   const text = largeDocument();
   expect(text.length).toBeGreaterThan(5_000_000);
 
-  await page.goto('/');
+  await openEmpty(page);
   const left = leftPanel(page);
-  await expect(left.locator('.monaco-editor')).toBeVisible();
 
   const started = Date.now();
   const chooser = page.waitForEvent('filechooser');

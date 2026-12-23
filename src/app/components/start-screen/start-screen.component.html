@@ -1,0 +1,41 @@
+<section
+  class="first"
+  aria-label="First document"
+  [class.dragging]="dragSide === 'left'"
+  (dragover)="fileOver.emit({ event: $event, side: 'left' })"
+  (dragleave)="fileLeave.emit($event)"
+  (drop)="fileDrop.emit({ event: $event, side: 'left' })"
+>
+  <div class="content">
+    <h2>Paste JSON, or drop a file here</h2>
+    <div class="actions">
+      <button type="button" class="primary" (click)="pasteRequested.emit()">Paste</button>
+      <button type="button" class="outlined" (click)="openFile.emit('left')">Open file</button>
+      <button type="button" class="plain" (click)="sample.emit()">Try a sample</button>
+    </div>
+    <p>
+      Messy input is fine. Comments, single quotes and trailing commas can be repaired, and JWTs and
+      Base64 can be decoded.
+    </p>
+    <p>
+      Or <button type="button" class="link" (click)="startTyping.emit()">start typing</button> in an
+      empty editor.
+    </p>
+    <p class="privacy">Your documents stay in this browser. Nothing is uploaded.</p>
+  </div>
+</section>
+
+<section
+  class="second"
+  aria-label="Second document"
+  [class.dragging]="dragSide === 'right'"
+  (dragover)="fileOver.emit({ event: $event, side: 'right' })"
+  (dragleave)="fileLeave.emit($event)"
+  (drop)="fileDrop.emit({ event: $event, side: 'right' })"
+>
+  <div class="content">
+    <h2>Got a second document?</h2>
+    <p>Add it here to compare the two, or add a JSON Schema to check the first one against it.</p>
+    <button type="button" class="outlined" (click)="openFile.emit('right')">Add document</button>
+  </div>
+</section>

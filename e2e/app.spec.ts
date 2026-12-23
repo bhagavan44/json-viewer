@@ -1,8 +1,15 @@
 import { expect, test } from '@playwright/test';
-import { leftPanel, openCompareOptions, openShared, rightPanel, storedSession } from './helpers';
+import {
+  leftPanel,
+  openCompareOptions,
+  openEmpty,
+  openShared,
+  rightPanel,
+  storedSession,
+} from './helpers';
 
 test('loads the workspace and the Monaco editor', async ({ page }) => {
-  await page.goto('/');
+  await openEmpty(page);
   await expect(page.locator('.app-title')).toHaveText('JSON Viewer');
   // Monaco is served from /vs/; this fails if the assets or the SPA rewrite break.
   await expect(leftPanel(page).locator('.monaco-editor')).toBeVisible();
@@ -78,8 +85,7 @@ test('compares large documents in a Web Worker', async ({ page }) => {
 });
 
 test('opens the command palette with Ctrl+K', async ({ page }) => {
-  await page.goto('/');
-  await expect(leftPanel(page).locator('.monaco-editor')).toBeVisible();
+  await openEmpty(page);
   await page.keyboard.press('ControlOrMeta+k');
   const search = page.getByRole('combobox', { name: 'Search actions' });
   await expect(search).toBeVisible();
@@ -110,9 +116,8 @@ test('loads every Monaco file the editor asks for while editing', async ({ page 
     if (url.pathname.startsWith('/vs/') && !response.ok()) missing.push(url.pathname);
   });
 
-  await page.goto('/');
+  await openEmpty(page);
   const editor = leftPanel(page).locator('.monaco-editor');
-  await expect(editor).toBeVisible();
   await editor.click();
   await page.keyboard.type('{"a": [1, tru');
   await page.keyboard.press('Control+Space');
