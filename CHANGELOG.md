@@ -1,5 +1,25 @@
 # Changelog
 
+## [0.8.5](https://github.com/bhagavan44/json-viewer/compare/v0.8.4...v0.8.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* colour the editor like the tree in both themes ([b7cdd42](https://github.com/bhagavan44/json-viewer/commit/b7cdd42fbd7bf7fa790542bfa9dce6a635e22519))
+* cut long values in the differences list with an ellipsis ([63a3585](https://github.com/bhagavan44/json-viewer/commit/63a3585bcf99acbe4919462df03015a0b555c7fb))
+* keep the compare bar on one row and merge the sides on phones ([e6c7a45](https://github.com/bhagavan44/json-viewer/commit/e6c7a4515be833fb761fb18db270803a0fec6d6b))
+* keep the pane name and view switch on screen on phones and narrow panes ([3e87ce1](https://github.com/bhagavan44/json-viewer/commit/3e87ce10e43ea38a0497997497915e272c3dbef9))
+* line up the two Compare trees and scroll them together ([0d133e1](https://github.com/bhagavan44/json-viewer/commit/0d133e15afdf44d6b2ed8edc4c49403503b10e1e))
+* make Material's colours follow the app theme ([38f7b3b](https://github.com/bhagavan44/json-viewer/commit/38f7b3b76962a681f829362fb5acb6c374c833be))
+* offer ways in on a first visit instead of blank editors ([1d9b5a6](https://github.com/bhagavan44/json-viewer/commit/1d9b5a644713d7135dcf9458d2aaa3a465fc3cde))
+* polish labels, fonts and alignment from the design review ([a3b3a37](https://github.com/bhagavan44/json-viewer/commit/a3b3a37d8327ce7d748e281075463ebb3bf1f51e))
+* raise text contrast to 4.5:1 in both themes ([0ccd8b8](https://github.com/bhagavan44/json-viewer/commit/0ccd8b83d4458894a47e54062ae308a59d3bd2bc))
+
+
+### Chores
+
+* raise the initial bundle warning to 760 kB ([baf13c8](https://github.com/bhagavan44/json-viewer/commit/baf13c80fac2d5c58f68e5be2cea53b073f51f9e))
+
 ## [0.8.4](https://github.com/bhagavan44/json-viewer/compare/v0.8.3...v0.8.4) (2026-12-23)
 
 
