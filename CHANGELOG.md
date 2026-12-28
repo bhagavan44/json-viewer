@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.7](https://github.com/bhagavan44/json-viewer/compare/v0.8.6...v0.8.7) (2026-12-28)
+
+
+### Bug Fixes
+
+* build on Vercel when the previous deploy commit is missing from the clone ([#146](https://github.com/bhagavan44/json-viewer/issues/146)) ([b1789d9](https://github.com/bhagavan44/json-viewer/commit/b1789d931f787991a589bc9467a671d612d66fbc))
+
 ## [0.8.6](https://github.com/bhagavan44/json-viewer/compare/v0.8.5...v0.8.6) (2026-12-28)
 
 
