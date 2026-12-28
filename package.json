@@ -1,6 +1,6 @@
 {
   "name": "json-viewer",
-  "version": "0.8.5",
+  "version": "0.8.6",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
@@ -14,7 +14,7 @@
     "e2e": "playwright test"
   },
   "private": true,
-  "packageManager": "npm@11.6.2",
+  "packageManager": "npm@11.21.3",
   "dependencies": {
     "@angular/cdk": "~22.3.4",
     "@angular/common": "^22.3.3",
@@ -35,9 +35,9 @@
     "@angular/cli": "^22.3.2",
     "@angular/compiler-cli": "^22.3.3",
     "@eslint/js": "^10.0.1",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
-    "angular-eslint": "^22.8.0",
+    "angular-eslint": "^22.9.0",
     "eslint": "^10.17.0",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.3.0",

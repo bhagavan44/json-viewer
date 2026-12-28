@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.6](https://github.com/bhagavan44/json-viewer/compare/v0.8.5...v0.8.6) (2026-12-28)
+
+
+### Chores
+
+* **deps-dev:** bump @playwright/test from 1.66.0 to 1.66.1 ([#142](https://github.com/bhagavan44/json-viewer/issues/142)) ([5449d17](https://github.com/bhagavan44/json-viewer/commit/5449d17e19fe4df3342ce6b1d4677c392740f598))
+* **deps-dev:** bump angular-eslint from 22.8.0 to 22.9.0 ([#140](https://github.com/bhagavan44/json-viewer/issues/140)) ([6757f71](https://github.com/bhagavan44/json-viewer/commit/6757f71d91487f0162fd705154907d26bd866e0d))
+* stop Dependabot producing uninstallable updates ([#143](https://github.com/bhagavan44/json-viewer/issues/143)) ([2057dc4](https://github.com/bhagavan44/json-viewer/commit/2057dc4bf78d2920d554cf41f30a8d43128e9de8))
+
 ## [0.8.5](https://github.com/bhagavan44/json-viewer/compare/v0.8.4...v0.8.5) (2026-12-24)
 
 
