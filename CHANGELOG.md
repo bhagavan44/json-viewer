@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.8.8](https://github.com/bhagavan44/json-viewer/compare/v0.8.7...v0.8.8) (2027-01-02)
+
+
+### Chores
+
+* **deps-dev:** bump minimatch from 11.0.12 to 11.0.31 ([#149](https://github.com/bhagavan44/json-viewer/issues/149)) ([e19728a](https://github.com/bhagavan44/json-viewer/commit/e19728a589c6e748dd0b612dd858e0c3f14d432d))
+* **deps-dev:** bump stylelint from 18.2.0 to 18.3.0 ([#139](https://github.com/bhagavan44/json-viewer/issues/139)) ([b458739](https://github.com/bhagavan44/json-viewer/commit/b45873922a868825ce3bbe1bd0c92f2de28d2e21))
+* **deps-dev:** bump typescript-eslint from 8.76.0 to 8.77.0 ([#141](https://github.com/bhagavan44/json-viewer/issues/141)) ([2732119](https://github.com/bhagavan44/json-viewer/commit/2732119d2beaa05d6f9797bacf0ad53f9458571e))
+* **deps:** bump the angular group across 1 directory with 10 updates ([#145](https://github.com/bhagavan44/json-viewer/issues/145)) ([017f3e5](https://github.com/bhagavan44/json-viewer/commit/017f3e5e4b9affdad631e497729b1e274b1b9989))
+
 ## [0.8.7](https://github.com/bhagavan44/json-viewer/compare/v0.8.6...v0.8.7) (2026-12-28)
 
 
